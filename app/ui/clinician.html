@@ -1,0 +1,2231 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MedForge • Clinician Rounding View</title>
+    <style>
+      :root{
+        --bg: #f7fafc;
+        --panel: #ffffff;
+        --panel2:#f1f5f9;
+        --text: #0b1220;
+        --muted:#334155;
+        --muted2:#475569;
+        --stroke: rgba(2, 6, 23, .14);
+        --accent:#2563eb;      /* blue */
+        --accent2:#14b8a6;     /* teal */
+        --danger:#ef4444;
+        --warn:#f59e0b;
+        --ok:#10b981;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New";
+        --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+        /* Viz sizing presets (overridden by body classes) */
+        --viz-h24: clamp(200px, 24vh, 320px);
+        --viz-h26: clamp(220px, 26vh, 360px);
+        --viz-h72: clamp(220px, 26vh, 380px);
+        --viz-hdd: clamp(300px, 38vh, 560px);
+        --viz-h16: clamp(280px, 40vh, 620px);
+      }
+      *{ box-sizing:border-box; }
+      body{
+        margin:0;
+        font-family: var(--sans);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.5;
+        background:
+          radial-gradient(1000px 520px at 12% 10%, rgba(37,99,235,.10), transparent 60%),
+          radial-gradient(900px 520px at 88% 16%, rgba(20,184,166,.10), transparent 55%),
+          linear-gradient(180deg, #f7fafc, #eef3f9);
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+
+      .topbar{
+        position: sticky; top:0; z-index: 30;
+        background: rgba(247, 250, 252, .82);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--stroke);
+      }
+      .topbar-inner{
+        width: 100%; max-width: 100%;
+        margin: 0 auto;
+        padding: 12px 16px;
+        display:flex;
+        align-items:center;
+        justify-content: space-between;
+        gap: 12px;
+        box-sizing: border-box;
+      }
+      .brand{ display:flex; align-items:center; gap: 10px; }
+      .logo{
+        width: 34px; height: 34px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(37,99,235,.95), rgba(20,184,166,.90));
+        box-shadow: 0 0 0 1px rgba(2,6,23,.08), 0 12px 30px rgba(37,99,235,.18);
+      }
+      .brand h1{ margin:0; font-size: 13px; letter-spacing:.10em; text-transform: uppercase; }
+      .brand .sub{ color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+      .actions{ display:flex; align-items:center; gap: 10px; flex-wrap:wrap; justify-content:flex-end; }
+      .pill{
+        display:inline-flex; align-items:center; gap: 8px;
+        padding: 6px 10px;
+        border: 1px solid var(--stroke);
+        background: var(--panel);
+        border-radius: 999px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .dot{
+        width:10px; height:10px; border-radius:999px; background: var(--accent);
+        box-shadow: 0 0 0 4px rgba(37,99,235,.12);
+      }
+      .dot.ok{ background: var(--ok); box-shadow: 0 0 0 4px rgba(16,185,129,.14);}
+      .dot.warn{ background: var(--warn); box-shadow: 0 0 0 4px rgba(245,158,11,.14);}
+      .dot.bad{ background: var(--danger); box-shadow: 0 0 0 4px rgba(239,68,68,.14);}
+      .mono{ font-family: var(--mono); }
+
+      input, textarea{
+        border: 1px solid var(--stroke);
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 13px;
+        outline: none;
+        background: var(--panel);
+        color: var(--text);
+        font-family: var(--mono);
+        width: 100%;
+        min-width: 0;
+      }
+      textarea{ font-family: var(--sans); }
+      button{
+        cursor:pointer;
+        border: 1px solid var(--stroke);
+        background: var(--panel);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 13px;
+        box-shadow: 0 2px 0 rgba(2,6,23,.03);
+      }
+      button.primary{
+        background: linear-gradient(135deg, rgba(37,99,235,.95), rgba(20,184,166,.90));
+        color: #071225;
+        border-color: rgba(37,99,235,.28);
+        box-shadow: 0 10px 28px rgba(37,99,235,.18);
+      }
+      button:hover{ transform: translateY(-1px); }
+      button:active{ transform: translateY(0px); }
+      button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible{
+        outline: 3px solid rgba(37,99,235,.25);
+        outline-offset: 2px;
+      }
+
+      .wrap{
+        width: 100%; max-width: 100%;
+        margin: 0 auto;
+        padding: 14px 16px 32px;
+        box-sizing: border-box;
+      }
+      .layout{
+        display:grid;
+        grid-template-columns: minmax(280px, 330px) minmax(0, 1fr) minmax(360px, 440px);
+        gap: 16px;
+        align-items:start;
+      }
+      .panel{
+        background: var(--panel);
+        border: 1px solid var(--stroke);
+        border-radius: 22px;
+        padding: 24px;
+        box-shadow: 0 12px 44px rgba(2, 6, 23, .06);
+        min-width: 0;
+      }
+      .mainPanel{ padding: 20px; }
+      .intakePanel{ padding: 20px; }
+      .panel h2{
+        margin:0 0 10px;
+        font-size: 13px;
+        font-weight: 750;
+        letter-spacing:.06em;
+        text-transform: none;
+        color: var(--muted2);
+      }
+      .divider{ height:1px; background: rgba(2,6,23,.08); margin: 16px 0; }
+      .row{ display:flex; align-items:center; justify-content:space-between; gap: 12px; }
+      .xs{ font-size: 12px; color: var(--muted2); }
+      .small{ font-size: 13px; }
+      .muted{ color: var(--muted); }
+
+      .grid2{ display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .grid3{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+      .vizStack{ display:flex; flex-direction:column; gap: 20px; }
+      /* Viz layout toggle: side-by-side grid */
+      body.vizCompact .vizStack{
+        display:grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      body.vizCompact .vizStack > .vizCard:first-child{ grid-column: 1 / -1; }
+      @media (max-width: 1100px){
+        body.vizCompact .vizStack{ grid-template-columns: 1fr; }
+      }
+      .vizCard{
+        border: 1px solid rgba(2,6,23,.08);
+        background: linear-gradient(180deg, #ffffff 0%, #f6fbff 100%);
+        border-radius: 20px;
+        padding: 20px;
+        box-shadow: 0 4px 0 rgba(2,6,23,.04), 0 12px 32px rgba(37,99,235,.08), 0 1px 0 rgba(255,255,255,.6) inset;
+        transition: transform .2s ease, box-shadow .2s ease;
+      }
+      .vizCard:hover{ transform: translateY(-2px); box-shadow: 0 8px 0 rgba(2,6,23,.04), 0 20px 48px rgba(37,99,235,.12), 0 1px 0 rgba(255,255,255,.7) inset; }
+      .vizCard .xs.muted{ font-size: 13px; font-weight: 600; letter-spacing: .06em; color: var(--muted); }
+      .card{
+        border: 1px solid rgba(2,6,23,.08);
+        background: linear-gradient(180deg, #ffffff, #f8fbff);
+        border-radius: 18px;
+        padding: 18px;
+      }
+      .kpis{
+        display:grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .kpi{
+        border: 1px solid rgba(2,6,23,.08);
+        border-radius: 16px;
+        background: linear-gradient(180deg, #ffffff, #f8fcff);
+        padding: 14px;
+        min-height: 78px;
+        box-shadow: 0 2px 8px rgba(2,6,23,.04);
+      }
+      .kpi .t{ font-size: 12px; letter-spacing:.08em; text-transform: uppercase; color: var(--muted2); }
+      .kpi .v{ margin-top: 10px; font-size: 18px; font-family: var(--mono); font-weight: 600; }
+
+      .chips{ display:flex; gap:8px; flex-wrap:wrap; margin-top: 8px; }
+      .chip{
+        display:inline-flex; align-items:center; gap:8px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(2,6,23,.10);
+        background: rgba(241,245,249,.65);
+        font-size: 12px;
+        cursor:pointer;
+      }
+      .badge{
+        display:inline-flex; align-items:center; gap:6px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(2,6,23,.10);
+        font-size: 11px;
+        background: rgba(241,245,249,.60);
+      }
+      .badge.teal{ border-color: rgba(20,184,166,.28); background: rgba(20,184,166,.08); color: #0b4a43;}
+      .badge.cyan{ border-color: rgba(37,99,235,.24); background: rgba(37,99,235,.08); color: #0b2959;}
+      .badge.red{ border-color: rgba(239,68,68,.25); background: rgba(239,68,68,.08); color:#5a0f13;}
+      .badge.amber{ border-color: rgba(245,158,11,.28); background: rgba(245,158,11,.10); color:#4a2b07;}
+
+      .item{
+        border: 1px solid rgba(2,6,23,.08);
+        border-radius: 14px;
+        background: #ffffff;
+        padding: 10px;
+      }
+
+      .tabs{ display:flex; gap: 10px; flex-wrap:wrap; margin-top: 12px; }
+      .tab{
+        padding: 8px 10px;
+        border-radius: 12px;
+        border: 1px solid rgba(2,6,23,.10);
+        background: rgba(241,245,249,.70);
+        font-size: 12px;
+        color: var(--muted);
+        cursor:pointer;
+      }
+      .tab.active{
+        background: linear-gradient(180deg, rgba(37,99,235,.12), rgba(20,184,166,.10));
+        border-color: rgba(37,99,235,.22);
+        color: var(--text);
+      }
+
+      pre{
+        margin:0;
+        background: #0b1220;
+        color: #e5eef8;
+        border-radius: 14px;
+        padding: 12px;
+        overflow:auto;
+        max-height: 360px;
+        font-family: var(--mono);
+        font-size: 12px;
+        border: 1px solid rgba(2,6,23,.25);
+      }
+
+      canvas{ display:block; }
+      canvas.smallChart{ height: 92px; width: 100%; }
+      .chartWrap{
+        width: 100%;
+        border-radius: 14px;
+        overflow: hidden;
+        background: rgba(2,6,23,.02);
+      }
+      .chartWrap.ratio-24{ aspect-ratio: 640/240; min-height: var(--viz-h24); }
+      .chartWrap.ratio-26{ aspect-ratio: 640/260; min-height: var(--viz-h26); }
+      .chartWrap.ratio-72{ aspect-ratio: 720/260; min-height: var(--viz-h72); }
+      .chartWrap.ratio-dd{ aspect-ratio: 820/420; min-height: var(--viz-hdd); }
+      .chartWrap.ratio-16x9{ aspect-ratio: 16 / 9; min-height: var(--viz-h16); }
+      .chartWrap canvas{ width: 100%; height: 100%; display: block; }
+      canvas.vizChart{ border-radius: 14px; }
+      canvas.graph{ border-radius: 14px; }
+
+      /* Focus mode: full-screen visuals */
+      body.focusMode .intakePanel{ display:none; }
+      body.focusMode .sideChat{ display:none; }
+      body.focusMode .layout{ grid-template-columns: 1fr; }
+      body.focusMode{
+        --viz-h24: clamp(260px, 34vh, 520px);
+        --viz-h26: clamp(300px, 40vh, 580px);
+        --viz-h72: clamp(300px, 40vh, 620px);
+        --viz-hdd: clamp(420px, 56vh, 900px);
+        --viz-h16: clamp(420px, 62vh, 980px);
+      }
+
+      /* Viz sizing toggles */
+      body.vizSmall{
+        --viz-h24: clamp(160px, 18vh, 240px);
+        --viz-h26: clamp(180px, 20vh, 260px);
+        --viz-h72: clamp(180px, 20vh, 280px);
+        --viz-hdd: clamp(220px, 28vh, 360px);
+        --viz-h16: clamp(220px, 30vh, 380px);
+      }
+      body.vizBig{
+        --viz-h24: clamp(240px, 30vh, 420px);
+        --viz-h26: clamp(260px, 33vh, 460px);
+        --viz-h72: clamp(260px, 32vh, 460px);
+        --viz-hdd: clamp(360px, 46vh, 720px);
+        --viz-h16: clamp(320px, 44vh, 760px);
+      }
+
+      /* Viz controls dropdown */
+      details.vizControls{ border:1px solid rgba(2,6,23,.10); background: var(--panel); border-radius: 12px; padding: 6px 10px; }
+      .vizCtl{ display:grid; gap:10px; margin-top:10px; min-width: 300px; }
+      .seg{ display:flex; gap:8px; flex-wrap:wrap; }
+      .seg button{ padding: 7px 10px; font-size: 12px; border-radius: 10px; }
+      .seg button.on{ border-color: rgba(37,99,235,.35); box-shadow: 0 0 0 3px rgba(37,99,235,.10) inset; }
+
+      /* Right-side chat + live telemetry panel */
+      .sideChat{
+        position: sticky;
+        top: 78px;
+        height: calc(100vh - 96px);
+        display:flex;
+        flex-direction: column;
+        overflow: auto;
+        min-height: 0;
+      }
+      .sideHeader{
+        display:flex;
+        align-items:flex-start;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .sideHeader .title{
+        font-size: 11px;
+        letter-spacing:.14em;
+        text-transform: uppercase;
+        color: var(--muted2);
+      }
+      .sideHeader .sub{
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.35;
+      }
+      .sideSection{
+        border: 1px solid rgba(2,6,23,.08);
+        background: linear-gradient(180deg, #ffffff, #f8fbff);
+        border-radius: 16px;
+        padding: 12px;
+      }
+      .sideStack{
+        display:flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 0;
+      }
+      .rpTabs{ display:flex; gap: 8px; flex-wrap:wrap; margin-top: 10px; }
+      .rpTab{
+        padding: 6px 10px;
+        border-radius: 12px;
+        border: 1px solid rgba(2,6,23,.10);
+        background: rgba(241,245,249,.70);
+        font-size: 12px;
+        color: var(--muted);
+        cursor:pointer;
+      }
+      .rpTab.active{
+        background: linear-gradient(180deg, rgba(37,99,235,.12), rgba(20,184,166,.10));
+        border-color: rgba(37,99,235,.22);
+        color: var(--text);
+      }
+      .agentBars{ display:grid; gap: 8px; margin-top: 10px; }
+      .agentBar{
+        display:grid;
+        grid-template-columns: 148px 1fr 64px;
+        gap: 10px;
+        align-items:center;
+        font-size: 12px;
+      }
+      .agentBar .nm{ color: var(--muted); font-family: var(--mono); }
+      .agentBar .ms{ color: var(--muted); font-family: var(--mono); text-align:right; }
+      .bar{
+        height: 10px;
+        border-radius: 999px;
+        background: rgba(2,6,23,.06);
+        border: 1px solid rgba(2,6,23,.08);
+        overflow:hidden;
+      }
+      .bar > div{
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, rgba(37,99,235,.92), rgba(20,184,166,.92));
+      }
+      canvas.sideChart{ height: 92px; }
+      .chatlog{
+        overflow-y: auto;
+        overflow-x: hidden;
+        display:grid;
+        gap: 10px;
+        padding-right: 4px;
+        flex: 1;
+        min-height: 220px;
+        max-height: 380px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(2,6,23,.25) transparent;
+      }
+      .chatlog::-webkit-scrollbar{ width: 10px; }
+      .chatlog::-webkit-scrollbar-track{ background: rgba(2,6,23,.06); border-radius: 10px; }
+      .chatlog::-webkit-scrollbar-thumb{ background: rgba(2,6,23,.25); border-radius: 10px; }
+      .chatlog::-webkit-scrollbar-thumb:hover{ background: rgba(2,6,23,.4); }
+      .bubble{
+        border: 1px solid rgba(2,6,23,.08);
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 10px;
+      }
+      .bubble .meta{ display:flex; justify-content:space-between; gap: 10px; font-size: 11px; color: var(--muted2); }
+      .bubble .txt{ margin-top: 8px; font-size: 12px; line-height: 1.45; white-space: pre-wrap; }
+
+      @media (max-width: 1400px){
+        .layout{ grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); }
+        .sideChat{ grid-column: 1 / -1; position: relative; top: auto; height: auto; }
+      }
+      @media (max-width: 1100px){
+        .layout{ grid-template-columns: 1fr; }
+        .sideChat{ position: relative; top: auto; height: auto; }
+      }
+      @media (max-width: 620px){
+        .grid2{ grid-template-columns: 1fr; }
+        .kpis{ grid-template-columns: 1fr 1fr; }
+        .actions input#runId{ min-width: 220px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="logo"></div>
+          <div>
+            <h1>MedForge</h1>
+            <div class="sub">Clinician Rounding View</div>
+          </div>
+        </div>
+        <div class="actions">
+          <span class="pill"><span id="statusDot" class="dot"></span><span id="runStatus" class="mono">idle</span></span>
+          <span class="pill"><span class="dot" style="background:var(--accent2); box-shadow: 0 0 0 4px rgba(20,184,166,.12);"></span><span class="mono" id="mode">mode</span></span>
+          <span class="pill"><span class="dot" style="background:#94a3b8; box-shadow: 0 0 0 4px rgba(148,163,184,.16);"></span><span class="mono" id="llm">llm: —</span></span>
+          <details style="border:1px solid rgba(2,6,23,.10); background: var(--panel); border-radius: 12px; padding: 6px 10px;">
+            <summary class="xs muted" style="cursor:pointer; list-style:none;">LLM settings</summary>
+            <div style="display:grid; gap:8px; margin-top:10px; min-width: 320px;">
+              <input id="openaiKey" type="password" placeholder="Temporary OpenAI key (browser session only)" />
+              <input id="openaiModel" placeholder="Model override (optional, e.g., gpt-4o-mini)" />
+              <div class="xs muted">If server has <span class="mono">OPENAI_API_KEY</span>, you can leave this blank.</div>
+            </div>
+          </details>
+          <details class="vizControls">
+            <summary class="xs muted" style="cursor:pointer; list-style:none;">Viz</summary>
+            <div class="vizCtl">
+              <div class="xs muted">Layout</div>
+              <div class="seg">
+                <button id="btnLayoutStack" onclick="setVizLayout('stack')">Stack</button>
+                <button id="btnLayoutCompact" onclick="setVizLayout('compact')">Side-by-side</button>
+              </div>
+              <div class="xs muted">Size</div>
+              <div class="seg">
+                <button id="btnSizeSmall" onclick="setVizSize('small')">Small</button>
+                <button id="btnSizeNormal" onclick="setVizSize('normal')">Normal</button>
+                <button id="btnSizeBig" onclick="setVizSize('big')">Big</button>
+              </div>
+            </div>
+          </details>
+          <input id="runId" value="__RUN_ID__" placeholder="paste run_id" />
+          <button id="focusBtn" onclick="toggleFocusMode()">Focus mode</button>
+          <button class="primary" onclick="startDemo()">Demo patient</button>
+          <button onclick="runCustom()">Analyze patient</button>
+          <button onclick="loadRun()">Load</button>
+          <button onclick="downloadTrustBundle()">Trust bundle</button>
+          <span class="pill xs muted" style="cursor:default;" title="Chat and live charts are in the right column">Chat → right column</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="layout">
+        <!-- Left: intake -->
+        <div class="panel intakePanel">
+          <h2>Patient intake</h2>
+          <div class="xs muted">Build a patient and run analysis (calls <span class="mono">/v1/analyze_async</span>).</div>
+          <div class="divider"></div>
+
+          <div class="grid2">
+            <div>
+              <div class="xs muted">Name</div>
+              <input id="pName" placeholder="e.g., Maria Lopez" />
+            </div>
+            <div>
+              <div class="xs muted">Sex</div>
+              <input id="pSex" placeholder="M/F" />
+            </div>
+          </div>
+          <div style="height:10px"></div>
+          <div class="grid2">
+            <div>
+              <div class="xs muted">Age</div>
+              <input id="pAge" placeholder="e.g., 63" />
+            </div>
+            <div>
+              <div class="xs muted">Indication / symptoms</div>
+              <input id="pSymptoms" placeholder="comma-separated" />
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <h2>Medications</h2>
+          <div class="xs muted">One per line. Format: <span class="mono">name | dose | route | frequency</span></div>
+          <div style="height:8px"></div>
+          <textarea id="pMeds" rows="6" style="width:100%; border-radius:14px; padding:10px;" placeholder="clopidogrel | 75 mg | PO | daily&#10;omeprazole | 20 mg | PO | daily"></textarea>
+
+          <div class="divider"></div>
+          <h2>Labs</h2>
+          <div class="xs muted">One per line. Format: <span class="mono">name | value | unit</span></div>
+          <div style="height:8px"></div>
+          <textarea id="pLabs" rows="5" style="width:100%; border-radius:14px; padding:10px;" placeholder="egfr_ml_min_1_73m2 | 72 | mL/min/1.73m2"></textarea>
+
+          <div class="divider"></div>
+          <h2>Genetics (optional)</h2>
+          <div class="grid2">
+            <div>
+              <div class="xs muted">Gene</div>
+              <input id="pGene" placeholder="CYP2C19" />
+            </div>
+            <div>
+              <div class="xs muted">Genotype</div>
+              <input id="pGenotype" placeholder="*2/*2" />
+            </div>
+          </div>
+          <div style="height:10px"></div>
+          <div class="row">
+            <button onclick="fillExample()">Fill example</button>
+            <button onclick="fillCrazyExample()">Crazy demo</button>
+            <button onclick="clearForm()">Clear</button>
+          </div>
+
+          <div class="divider"></div>
+          <h2>Status</h2>
+          <pre id="log"></pre>
+        </div>
+
+        <!-- Right: clinician view -->
+        <div class="panel mainPanel">
+          <div class="row">
+            <h2 style="margin:0">Clinical summary</h2>
+            <div class="pill mono" id="runHash">tail=—</div>
+          </div>
+          <div class="divider"></div>
+
+          <div class="card">
+            <div class="row">
+              <div>
+                <div class="xs muted">Patient</div>
+                <div style="margin-top:8px; font-size:16px; font-weight:700;" id="ptLine">—</div>
+                <div class="chips" id="ptChips"></div>
+              </div>
+              <div class="badge cyan" id="confidenceBadge">confidence —</div>
+            </div>
+            <div class="divider"></div>
+            <div class="kpis">
+              <div class="kpi"><div class="t">Overall risk</div><div class="v" id="kRisk">—</div></div>
+              <div class="kpi"><div class="t">Phenotype</div><div class="v" id="kPhen">—</div></div>
+              <div class="kpi"><div class="t">Evidence</div><div class="v" id="kEvidence">0</div></div>
+              <div class="kpi"><div class="t">DDI model</div><div class="v" id="kModel">—</div></div>
+            </div>
+            <div class="divider"></div>
+            <div class="vizStack">
+              <div class="vizCard">
+                <div class="xs muted">3D interaction model</div>
+                <div class="chartWrap ratio-16x9"><canvas id="model3d" aria-label="3D interaction model"></canvas></div>
+                <div class="xs muted" id="model3dLine" style="margin-top:12px; font-size:13px;">Drag to rotate • Scroll to zoom • Colors follow risk</div>
+              </div>
+              <div class="vizCard">
+                <div class="xs muted">Risk components</div>
+                <div class="chartWrap ratio-26"><canvas id="riskDonut" class="vizChart"></canvas></div>
+                <div class="xs muted" id="riskCompLine" style="margin-top:12px; font-size:13px;">—</div>
+              </div>
+              <div class="vizCard">
+                <div class="xs muted">Labs (gauges)</div>
+                <div class="chartWrap ratio-24"><canvas id="labGauges" class="vizChart"></canvas></div>
+                <div class="xs muted" id="labLine" style="margin-top:12px; font-size:13px;">—</div>
+              </div>
+              <div class="vizCard">
+                <div class="xs muted">Evidence coverage</div>
+                <div class="chartWrap ratio-24"><canvas id="evCoverage" class="vizChart"></canvas></div>
+                <div class="xs muted" id="evLine" style="margin-top:12px; font-size:13px;">—</div>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div class="grid2">
+              <div class="card">
+                <div class="xs muted">Actionable recommendation</div>
+                <div style="margin-top:10px; font-size:15px; font-weight:650; line-height:1.5;" id="recommendation">Load a case or run analysis.</div>
+                <div class="chips" id="recCites"></div>
+              </div>
+              <div class="card">
+                <div class="xs muted">Warnings</div>
+                <div id="warnings" class="small" style="margin-top:8px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="height:20px"></div>
+          <div class="grid2">
+            <div class="vizCard">
+              <div class="xs muted">Counterfactual strategy deltas</div>
+              <div class="chartWrap ratio-72"><canvas id="cfChart" class="vizChart"></canvas></div>
+              <div class="xs muted" id="cfLine" style="margin-top:12px; font-size:13px;">—</div>
+            </div>
+            <div class="vizCard">
+              <div class="xs muted">Medication interaction network (DDI)</div>
+              <div class="chartWrap ratio-dd"><canvas id="ddiGraph" class="graph vizChart"></canvas></div>
+              <div class="xs muted" id="ddiHint" style="margin-top:12px; font-size:13px;">Uses DDI pairs from the RiskOracle audit event; hover edges.</div>
+            </div>
+          </div>
+
+          <div class="tabs">
+            <div class="tab active" data-tab="rounding" onclick="setTab('rounding')">Rounding view</div>
+            <div class="tab" data-tab="evidence" onclick="setTab('evidence')">Evidence</div>
+            <div class="tab" data-tab="audit" onclick="setTab('audit')">Audit</div>
+            <div class="tab" data-tab="fhir" onclick="setTab('fhir')">FHIR</div>
+          </div>
+          <div class="divider"></div>
+
+          <div id="tab-rounding">
+            <div id="rounding"></div>
+          </div>
+          <div id="tab-evidence" style="display:none">
+            <div class="row">
+              <div class="xs muted">Search evidence</div>
+              <input id="evSearch" placeholder="e.g., CYP2C19, clopidogrel, avoid" style="min-width: 360px;" oninput="renderEvidence()" />
+            </div>
+            <div class="divider"></div>
+            <div id="evidence"></div>
+          </div>
+          <div id="tab-audit" style="display:none">
+            <div id="audit"></div>
+          </div>
+          <div id="tab-fhir" style="display:none">
+            <pre id="fhir"></pre>
+          </div>
+        </div>
+
+        <!-- Right-most: chat + live temporal graphs -->
+        <div class="panel sideChat">
+          <div class="sideHeader">
+            <div>
+              <div class="title">Assistant</div>
+              <div class="sub">Chat is grounded in this run’s artifacts + citations. Patient-derived signals and risk trace update live.</div>
+              <div class="rpTabs" role="tablist" aria-label="Right panel tabs">
+                <button class="rpTab active" id="rpTabChat" role="tab" aria-selected="true" onclick="setRightPanelTab('chat')">Chat</button>
+                <button class="rpTab" id="rpTabSignals" role="tab" aria-selected="false" onclick="setRightPanelTab('signals')">Signals</button>
+                <button class="rpTab" id="rpTabLatency" role="tab" aria-selected="false" onclick="setRightPanelTab('latency')">Latency</button>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span class="pill mono" id="apiStatus" style="font-size:11px;">—</span>
+              <span class="pill mono" id="chatRun" style="white-space:nowrap;">run=—</span>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="sideStack">
+            <div class="sideSection" id="rpSignals">
+              <div class="row">
+                <div class="xs muted">Temporal stream</div>
+                <div class="badge cyan">SSE</div>
+              </div>
+              <div class="xs muted" style="margin-top:8px;">Risk trace (live, patient-derived)</div>
+              <canvas id="sideTimeline" class="sideChart" width="720" height="160"></canvas>
+              <div class="xs muted" style="margin-top:10px;">Patient signal waveform (live)</div>
+              <canvas id="sideWave" class="sideChart" width="720" height="160"></canvas>
+            </div>
+
+            <div class="sideSection" id="rpLatency">
+              <div class="row">
+                <div class="xs muted">Per-agent latency (ms)</div>
+                <div class="badge teal">ms</div>
+              </div>
+              <div id="sideAgentBars" class="agentBars"></div>
+            </div>
+
+            <div class="sideSection" id="rpChat" style="display:flex; flex-direction:column; min-height: 360px;">
+              <div class="row">
+                <div class="xs muted">Chat</div>
+                <div class="xs muted mono">Enter to send</div>
+              </div>
+              <div id="chatlog" class="chatlog"></div>
+              <div class="divider"></div>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <input id="chat" placeholder="Ask: why risk high? compare counterfactuals? chunk 12? explain for patient…" style="flex:1; min-width:0;" />
+                <button class="primary" onclick="sendChat()">Send</button>
+              </div>
+              <div class="chips" id="hints" style="margin-top:10px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const API_BASE = (() => {
+        try{
+          if(window.location && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) return window.location.origin;
+        }catch(e){}
+        return 'http://localhost:8000';
+      })();
+
+      let RUN=null, AUDIT=null, VERIFY=null, SSE=null;
+      let MODEL3D = null;
+      const TELE = {
+        startedAtMs:null,
+        status:'idle',
+        events:[],
+        agentDurMs:{},
+        evidenceUsed:new Set(),
+        model:'—',
+        llmUsed:null,
+        ddiPairs:[],
+        riskTrace: [], // [{ts, overall, ddi, pgx, renal}]
+        waveParams: null, // patient-derived waveform params
+      };
+      const AGENTS = ['VariantMechanismAgent','EvidenceHunterAgent','RiskOracleAgent','CounterfactualTwinAgent','Composer','System'];
+      let GRAPH_HOVER=null;
+      let _waveRaf = null;
+      let _waveT0 = null;
+
+      function now(){ return new Date().toLocaleTimeString(); }
+      function log(msg){
+        const pre = document.getElementById('log');
+        if(!pre) return;
+        pre.textContent = `[${now()}] ${msg}\\n` + (pre.textContent || '');
+      }
+      function esc(s){ return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+      function fmt(n){
+        if(n===null || n===undefined) return '—';
+        const x = Number(n);
+        if(Number.isFinite(x)) return (Math.round(x*1000)/1000).toFixed(3);
+        return String(n);
+      }
+      function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+
+      function _hashStr(s){
+        // deterministic hash for seeding animation
+        let h = 2166136261;
+        const str = String(s || '');
+        for(let i=0;i<str.length;i++){
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0);
+      }
+
+      function _getLabValue(labs, name){
+        name = String(name || '').toLowerCase();
+        for(const l of (labs || [])){
+          if(String(l.name||'').toLowerCase() === name){
+            const v = Number(l.value);
+            if(Number.isFinite(v)) return v;
+          }
+        }
+        return null;
+      }
+
+      function setWaveParamsFromPatientSummary(ps){
+        const dem = (ps?.demographics || {});
+        const meds = (ps?.medications || []);
+        const labs = (ps?.labs || []);
+        const age = Number(dem.age ?? dem.age_years);
+        const egfr = _getLabValue(labs, 'egfr_ml_min_1_73m2');
+        const cr = _getLabValue(labs, 'creatinine_mg_dl');
+        const phen = String(ps?.phenotype || '');
+
+        const seed = _hashStr(JSON.stringify({a:age, e:egfr, c:cr, m:meds.map(x=>x.name), p:phen}));
+        const medCount = Math.max(1, meds.length || 1);
+        const ageN = Number.isFinite(age) ? Math.max(0, Math.min(1, age/100)) : 0.55;
+        const egfrN = (egfr !== null) ? Math.max(0, Math.min(1, egfr/120)) : 0.6;
+        const crN = (cr !== null) ? Math.max(0, Math.min(1, cr/3.0)) : 0.3;
+
+        const ampBase = 10 + (medCount*2) + (1-egfrN)*18 + (crN*10) + (ageN*6);
+        TELE.waveParams = {
+          seed,
+          medCount,
+          ageN,
+          egfrN,
+          crN,
+          amp: Math.max(10, Math.min(36, ampBase)),
+          f1: 8 + (seed % 5) + Math.round(medCount/2),
+          f2: 16 + ((seed>>8) % 9),
+          f3: 28 + ((seed>>16) % 11),
+          speed: 1.0 + (1-egfrN)*0.9 + (ageN*0.3),
+        };
+      }
+
+      function setWaveParamsFallback(runId){
+        const seed = _hashStr(runId || 'medforge');
+        TELE.waveParams = {
+          seed,
+          medCount: 2,
+          ageN: 0.55,
+          egfrN: 0.6,
+          crN: 0.3,
+          amp: 18,
+          f1: 9 + (seed % 5),
+          f2: 19 + ((seed>>8) % 7),
+          f3: 31 + ((seed>>16) % 9),
+          speed: 1.4,
+        };
+      }
+
+      function setStatus(status){
+        TELE.status = status || TELE.status;
+        document.getElementById('runStatus').textContent = TELE.status;
+        const dot = document.getElementById('statusDot');
+        if(dot){
+          dot.className = 'dot';
+          if(TELE.status === 'completed') dot.className = 'dot ok';
+          else if(TELE.status === 'failed') dot.className = 'dot bad';
+          else if(TELE.status === 'running') dot.className = 'dot warn';
+        }
+        // Keep the chat run badge in sync.
+        try{
+          const rid = String(document.getElementById('runId')?.value || '').trim();
+          const cr = document.getElementById('chatRun');
+          if(cr){
+            cr.textContent = rid ? `run=${rid.slice(0,8)}…` : 'run=—';
+          }
+        }catch(e){}
+      }
+      function setTab(name){
+        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+        ['rounding','evidence','audit','fhir'].forEach(x=>{
+          const el = document.getElementById('tab-'+x);
+          if(el) el.style.display = (x===name) ? 'block' : 'none';
+        });
+      }
+
+      async function init(){
+        const apiEl = document.getElementById('apiStatus');
+        try{
+          const h = await fetch(`${API_BASE}/healthz`, { cache:'no-store' });
+          const data = await h.json();
+          document.getElementById('mode').textContent = data.mode;
+          if(apiEl) apiEl.textContent = 'API: connected';
+          if(data.llm_enabled){
+            document.getElementById('llm').textContent = `llm: on`;
+            const modelEl = document.getElementById('openaiModel');
+            if(modelEl && !String(modelEl.value || '').trim()){
+              modelEl.value = String(data.llm_model_default || 'gpt-4o-mini');
+            }
+          } else {
+            document.getElementById('llm').textContent = `llm: off`;
+          }
+        }catch(e){
+          if(apiEl) apiEl.textContent = 'API: unreachable';
+          document.getElementById('mode').textContent = 'offline?';
+        }
+        try{ applyVizPrefs(); }catch(e){}
+        try{
+          // Default: keep Chat visible so you don't scroll the panel.
+          const tab = localStorage.getItem('medforge_right_tab') || 'chat';
+          setRightPanelTab(tab);
+        }catch(e){
+          setRightPanelTab('chat');
+        }
+        // Optional model override (stored client-side only).
+        try{
+          const k = sessionStorage.getItem('medforge_openai_key') || '';
+          const m = sessionStorage.getItem('medforge_openai_model') || '';
+          const keyEl = document.getElementById('openaiKey');
+          const modelEl = document.getElementById('openaiModel');
+          if(keyEl) keyEl.value = k;
+          if(modelEl) modelEl.value = m;
+          if(keyEl){
+            keyEl.addEventListener('input', () => {
+              sessionStorage.setItem('medforge_openai_key', String(keyEl.value || '').trim());
+            });
+          }
+          if(modelEl){
+            modelEl.addEventListener('input', () => {
+              sessionStorage.setItem('medforge_openai_model', String(modelEl.value || '').trim());
+            });
+          }
+        }catch(e){}
+        primeChatUX();
+        let resizeT = null;
+        window.addEventListener('resize', () => {
+          if(resizeT) clearTimeout(resizeT);
+          resizeT = setTimeout(redrawAllCharts, 120);
+        });
+        const rid = (document.getElementById('runId').value || '').trim();
+        if(rid) loadRun();
+        startWaveAnimation();
+      }
+
+      function getOpenAIOverrides(){
+        try{
+          const apiKey = String((document.getElementById('openaiKey')?.value || '')).trim();
+          const model = String((document.getElementById('openaiModel')?.value || '')).trim();
+          const out = {};
+          if(apiKey) out.openai_api_key = apiKey;
+          if(model) out.openai_model = model;
+          return out;
+        }catch(e){
+          return {};
+        }
+      }
+
+      function resetTelemetry(){
+        TELE.startedAtMs = performance.now();
+        TELE.events = [];
+        TELE.agentDurMs = {};
+        TELE.evidenceUsed = new Set();
+        TELE.model = '—';
+        TELE.llmUsed = null;
+        TELE.ddiPairs = [];
+        TELE.riskTrace = [];
+        setStatus('running');
+        renderTelemetry();
+      }
+      function ingestTelemetryEvent(e){
+        TELE.events.push(e);
+        const evIds = (e.evidence_chunk_ids_json || e.evidence_chunk_ids || []);
+        for(const cid of (evIds||[])){
+          const n = Number(cid);
+          if(Number.isFinite(n)) TELE.evidenceUsed.add(n);
+        }
+        const out = (e.outputs_json || e.outputs || {});
+        const mm = (e.model_meta_json || e.model_meta || {});
+        const dur = Number(out.duration_ms);
+        if(Number.isFinite(dur) && dur >= 0) TELE.agentDurMs[String(e.agent_name || 'unknown')] = dur;
+        if(String(e.agent_name) === 'RiskOracleAgent' && Array.isArray(out.ddi_pairs)) TELE.ddiPairs = out.ddi_pairs;
+        const modelName = mm.model_name || mm.model || mm.embed_model || '';
+        if(modelName) TELE.model = String(modelName);
+        if(mm.used_fallback) TELE.model = 'fallback';
+        if(typeof mm.openai_used === 'boolean') TELE.llmUsed = mm.openai_used;
+
+        // Risk vector becomes available at the RiskOracle step (patient-derived computed signal).
+        if(out && out.risk){
+          const r = out.risk;
+          const overall = Number(r.overall_risk);
+          const comps = r.components || {};
+          const ddi = Number(comps.ddi ?? 0);
+          const pgx = Number(comps.pgx_clopidogrel ?? 0);
+          const renal = Number(comps.renal_context ?? 0);
+          const ts = Date.parse(e.timestamp || '') || Date.now();
+          if(Number.isFinite(overall)){
+            TELE.riskTrace = [...(TELE.riskTrace || []), { ts, overall, ddi, pgx, renal }].slice(-64);
+          }
+        }
+      }
+      function hydrateTelemetryFromAudit(events){
+        TELE.events = [];
+        TELE.agentDurMs = {};
+        TELE.evidenceUsed = new Set();
+        TELE.model = '—';
+        TELE.llmUsed = null;
+        TELE.ddiPairs = [];
+        TELE.riskTrace = [];
+        for(const e of (events||[])) ingestTelemetryEvent(e);
+        renderTelemetry();
+      }
+      function renderTelemetry(){
+        document.getElementById('kEvidence').textContent = String(TELE.evidenceUsed.size || 0);
+        document.getElementById('kModel').textContent = TELE.model || '—';
+        const llm = document.getElementById('llm');
+        if(llm){
+          if(TELE.llmUsed === null) llm.textContent = 'llm: —';
+          else llm.textContent = TELE.llmUsed ? 'llm: on' : 'llm: off';
+        }
+        drawSideRiskTrace();
+        renderSideAgentBars();
+        drawDDIGraph();
+      }
+
+      function renderSideAgentBars(){
+        const el = document.getElementById('sideAgentBars');
+        if(!el) return;
+        const rows = AGENTS
+          .map(name => ({ name, ms: Number(TELE.agentDurMs[name] || 0) }))
+          .filter(x => x.ms > 0 || TELE.events.some(e => String(e.agent_name) === x.name));
+        if(!rows.length){
+          el.innerHTML = `<div class="xs muted">Waiting for agent events…</div>`;
+          return;
+        }
+        const max = Math.max(1, ...rows.map(r => r.ms || 1));
+        el.innerHTML = rows.map(r => {
+          const w = Math.max(4, Math.min(100, Math.round((r.ms / max)*100)));
+          return `
+            <div class="agentBar">
+              <div class="nm">${esc(r.name)}</div>
+              <div class="bar"><div style="width:${w}%"></div></div>
+              <div class="ms">${r.ms ? (r.ms + 'ms') : '—'}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function drawSideRiskTrace(){
+        const c = document.getElementById('sideTimeline');
+        if(!c) return;
+        const ctx = c.getContext('2d');
+        if(!ctx) return;
+        const W=c.width, H=c.height;
+        ctx.clearRect(0,0,W,H);
+        ctx.fillStyle = 'rgba(2,6,23,0.03)';
+        ctx.fillRect(0,0,W,H);
+        ctx.strokeStyle = 'rgba(2,6,23,0.08)';
+        ctx.lineWidth = 1;
+        for(let i=1;i<=4;i++){
+          const y = Math.round((H*i)/5);
+          ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+        }
+        const pts = TELE.riskTrace || [];
+        if(pts.length < 1){
+          ctx.fillStyle = 'rgba(71,85,105,0.75)';
+          ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New"';
+          ctx.fillText(TELE.status === 'running' ? 'waiting for patient risk signals…' : 'no risk trace', 12, 22);
+          return;
+        }
+        const t0 = pts[0].ts;
+        const tN = pts[pts.length-1].ts;
+        const dt = Math.max(1, tN - t0);
+        const plotLine = (key, col) => {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for(let i=0;i<pts.length;i++){
+            const p = pts[i];
+            const x = Math.round(((p.ts - t0)/dt) * (W-16)) + 8;
+            const v = Math.max(0, Math.min(1, Number(p[key] || 0)));
+            const y = H - (Math.round(v * (H-18)) + 9);
+            if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+          }
+          ctx.stroke();
+        };
+        plotLine('overall', 'rgba(37,99,235,0.90)');
+        plotLine('ddi', 'rgba(239,68,68,0.75)');
+        plotLine('pgx', 'rgba(20,184,166,0.80)');
+        plotLine('renal', 'rgba(245,158,11,0.75)');
+
+        const last = pts[pts.length-1];
+        ctx.fillStyle = 'rgba(2,6,23,0.70)';
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New"';
+        ctx.fillText(`overall ${fmt(last.overall)}  ddi ${fmt(last.ddi)}  pgx ${fmt(last.pgx)}  renal ${fmt(last.renal)}`, 12, 22);
+      }
+
+      function drawSideWave(t){
+        const c = document.getElementById('sideWave');
+        if(!c) return;
+        const ctx = c.getContext('2d');
+        if(!ctx) return;
+        const W=c.width, H=c.height;
+        ctx.clearRect(0,0,W,H);
+        ctx.fillStyle = 'rgba(2,6,23,0.03)';
+        ctx.fillRect(0,0,W,H);
+
+        const running = (TELE.status === 'running');
+        if(!TELE.waveParams){
+          const rid = String(document.getElementById('runId')?.value || '').trim();
+          setWaveParamsFallback(rid);
+        }
+        if(!running){
+          ctx.strokeStyle = 'rgba(2,6,23,0.10)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(10, Math.round(H/2));
+          ctx.lineTo(W-10, Math.round(H/2));
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(71,85,105,0.75)';
+          ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New"';
+          ctx.fillText('patient signal baseline', 12, 22);
+          return;
+        }
+
+        if(_waveT0 === null) _waveT0 = (typeof t === 'number' ? t : performance.now());
+        const tt = ((typeof t === 'number' ? t : performance.now()) - _waveT0) / 1000;
+        const mid = H/2;
+        const p = TELE.waveParams || { amp: 18, f1: 10, f2: 20, f3: 32, speed: 1.4, egfrN: 0.6, crN: 0.3, ageN: 0.55, medCount: 2 };
+        const prog = Math.max(0, Math.min(1, (TELE.events.length || 0) / 5));
+        const amp = Math.max(10, Math.min(36, p.amp * (0.65 + 0.35*(1-prog))));
+        const speed = p.speed;
+
+        const grad = ctx.createLinearGradient(0, 0, W, 0);
+        grad.addColorStop(0, 'rgba(37,99,235,0.10)');
+        grad.addColorStop(0.5, 'rgba(20,184,166,0.16)');
+        grad.addColorStop(1, 'rgba(37,99,235,0.10)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0,0,W,H);
+
+        const renalTint = Math.max(0, Math.min(1, 1 - Number(p.egfrN)));
+        ctx.strokeStyle = `rgba(${Math.round(37 + renalTint*180)}, ${Math.round(99 - renalTint*40)}, ${Math.round(235 - renalTint*140)}, 0.88)`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for(let x=0; x<W; x+=2){
+          const nx = x / W;
+          const w1 = Math.sin((nx*p.f1) + tt*speed);
+          const w2 = Math.sin((nx*p.f2) - tt*speed*0.9);
+          const w3 = Math.sin((nx*p.f3) + tt*speed*0.55);
+          const renalMod = (0.60 + 0.40*(1 - p.egfrN)) * (0.85 + 0.15*p.medCount);
+          const y = mid + (w1*0.55 + w2*0.30 + w3*0.15) * amp * renalMod;
+          if(x===0) ctx.moveTo(x,y);
+          else ctx.lineTo(x,y);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(71,85,105,0.75)';
+        ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New"';
+        ctx.fillText('patient-derived signal (processing…) ', 12, 22);
+      }
+
+      function startWaveAnimation(){
+        if(_waveRaf) return;
+        const tick = (t) => {
+          drawSideWave(t);
+          _waveRaf = requestAnimationFrame(tick);
+        };
+        _waveRaf = requestAnimationFrame(tick);
+      }
+
+      function parseLines(text){
+        const lines = String(text||'').split(/\\r?\\n/).map(x => x.trim()).filter(Boolean);
+        return lines;
+      }
+      function parseMeds(text){
+        return parseLines(text).map(line => {
+          const parts = line.split('|').map(x=>x.trim());
+          return { name: parts[0] || '', dose: parts[1] || null, route: parts[2] || null, frequency: parts[3] || null };
+        }).filter(m => m.name);
+      }
+      function parseLabs(text){
+        return parseLines(text).map(line => {
+          const parts = line.split('|').map(x=>x.trim());
+          const v = Number(parts[1]);
+          return { name: parts[0] || '', value: Number.isFinite(v) ? v : 0.0, unit: parts[2] || null };
+        }).filter(l => l.name);
+      }
+
+      function fillExample(){
+        document.getElementById('pName').value = 'James Carter';
+        document.getElementById('pSex').value = 'M';
+        document.getElementById('pAge').value = '71';
+        document.getElementById('pSymptoms').value = 'post-PCI with stent, secondary prevention, atrial fibrillation, recent pneumonia, type 2 diabetes, CKD stage 3';
+        document.getElementById('pMeds').value = [
+          'clopidogrel | 75 mg | PO | daily',
+          'omeprazole | 20 mg | PO | daily',
+          'warfarin | 5 mg | PO | daily',
+          'amiodarone | 200 mg | PO | daily',
+          'clarithromycin | 500 mg | PO | BID',
+          'fluconazole | 200 mg | PO | daily',
+          'digoxin | 0.125 mg | PO | daily',
+          'atorvastatin | 40 mg | PO | nightly',
+          'metformin | 1000 mg | PO | BID',
+          'furosemide | 20 mg | PO | daily',
+        ].join('\\n');
+        document.getElementById('pLabs').value = 'creatinine_mg_dl | 1.9 | mg/dL\\negfr_ml_min_1_73m2 | 34 | mL/min/1.73m2';
+        document.getElementById('pGene').value = 'CYP2C19';
+        document.getElementById('pGenotype').value = '*2/*2';
+        log('Filled example patient.');
+      }
+      function clearForm(){
+        ['pName','pSex','pAge','pSymptoms','pMeds','pLabs','pGene','pGenotype'].forEach(id => document.getElementById(id).value = '');
+        log('Cleared form.');
+      }
+
+      function buildPayloadFromForm(){
+        const demographics = {
+          name: (document.getElementById('pName').value || '').trim() || undefined,
+          sex: (document.getElementById('pSex').value || '').trim() || undefined,
+          age: Number((document.getElementById('pAge').value || '').trim() || 0) || undefined,
+        };
+        // remove undefined keys
+        Object.keys(demographics).forEach(k => demographics[k] === undefined && delete demographics[k]);
+        const symptoms = (document.getElementById('pSymptoms').value || '').split(',').map(x=>x.trim()).filter(Boolean);
+        const medications = parseMeds(document.getElementById('pMeds').value || '');
+        const labs = parseLabs(document.getElementById('pLabs').value || '');
+        const gene = (document.getElementById('pGene').value || '').trim();
+        const genotype = (document.getElementById('pGenotype').value || '').trim();
+        const genetics = (gene || genotype) ? { gene: gene || null, genotype: genotype || null, vcf: null } : null;
+        return { demographics, symptoms, medications, labs, genetics };
+      }
+
+      async function startDemo(){
+        resetTelemetry();
+        // Demo patient waveform seed (matches sample patient shape: age 58, eGFR 72, 2 meds).
+        try{
+          setWaveParamsFromPatientSummary({
+            demographics: { age: 58, sex: 'M', name: 'James Carter' },
+            medications: [{name:'clopidogrel'},{name:'omeprazole'}],
+            labs: [{name:'egfr_ml_min_1_73m2', value:72},{name:'creatinine_mg_dl', value:1.1}],
+            phenotype: 'poor_metabolizer',
+          });
+        }catch(e){}
+        log('Starting demo async run…');
+        const r = await fetch(`${API_BASE}/v1/demo_async`, { method:'POST', cache:'no-store' });
+        const data = await r.json();
+        if(!data.ok || !data.run_id){ setStatus('failed'); log('Demo failed: ' + JSON.stringify(data)); return; }
+        document.getElementById('runId').value = data.run_id;
+        if(!TELE.waveParams){ setWaveParamsFallback(data.run_id); }
+        startSSE(data.run_id);
+        watchUntilDone(data.run_id);
+      }
+
+      async function runCustom(){
+        const payload = buildPayloadFromForm();
+        if(!payload.demographics || !Object.keys(payload.demographics).length){
+          log('Missing demographics. Fill Name/Age/Sex at minimum.');
+        }
+        resetTelemetry();
+        // Seed waveform from user-entered patient data immediately.
+        try{
+          setWaveParamsFromPatientSummary({
+            demographics: payload.demographics,
+            medications: payload.medications,
+            labs: payload.labs,
+            phenotype: '',
+          });
+        }catch(e){}
+        log('Starting analyze_async…');
+        const r = await fetch(`${API_BASE}/v1/analyze_async`, {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          cache:'no-store',
+          body: JSON.stringify(payload),
+        });
+        const data = await r.json();
+        if(!data.ok || !data.run_id){ setStatus('failed'); log('Analyze failed: ' + JSON.stringify(data)); return; }
+        document.getElementById('runId').value = data.run_id;
+        if(!TELE.waveParams){ setWaveParamsFallback(data.run_id); }
+        startSSE(data.run_id);
+        watchUntilDone(data.run_id);
+      }
+
+      async function loadRun(){
+        const id = (document.getElementById('runId').value || '').trim();
+        if(!id){ log('Missing run_id'); return; }
+        try{
+          log(`Loading run ${id}…`);
+          const r = await fetch(`${API_BASE}/v1/runs/${id}`, { cache:'no-store' });
+          if(!r.ok){
+            if(r.status === 404){
+              pushBubble('MedForge', 'That run_id is not available (404). If running in memory mode, runs disappear after a server restart. Use Demo patient / Analyze patient again, or switch to DB mode.', []);
+            }
+            log(`Load failed (${r.status}).`);
+            return;
+          }
+          RUN = await r.json();
+          AUDIT = await (await fetch(`${API_BASE}/v1/runs/${id}/audit`, { cache:'no-store' })).json();
+          VERIFY = await (await fetch(`${API_BASE}/v1/verify/${id}`, { cache:'no-store' })).json();
+          document.getElementById('runHash').textContent = `tail=${String(VERIFY?.tail_hash || '').slice(0,18)}…`;
+          hydrateTelemetryFromAudit(AUDIT?.events || []);
+          setStatus('completed');
+          renderAll();
+          startSSE(id);
+          log('Loaded.');
+        }catch(e){
+          log('Load exception: ' + (e?.stack || e));
+        }
+      }
+
+      async function watchUntilDone(id){
+        for(let i=0;i<240;i++){
+          try{
+            const r = await fetch(`${API_BASE}/v1/runs/${id}/status`, { cache:'no-store' });
+            if(r.ok){
+              const st = await r.json();
+              setStatus(st.status || TELE.status);
+              if(st.status === 'completed'){ await loadRun(); return; }
+              if(st.status === 'failed'){ log('Run failed.'); return; }
+            }
+          }catch(e){}
+          await sleep(600);
+        }
+      }
+
+      function startSSE(id){
+        if(SSE){ try{ SSE.close(); }catch(e){} }
+        if(!id) return;
+        try{
+          SSE = new EventSource(`${API_BASE}/v1/runs/${id}/events-sse`);
+          if(TELE.startedAtMs === null) TELE.startedAtMs = performance.now();
+          SSE.addEventListener('status', (evt) => {
+            try{ const s = JSON.parse(evt.data || '{}'); setStatus(s.status || TELE.status); }catch(e){}
+          });
+          SSE.addEventListener('audit', (evt) => {
+            const e = JSON.parse(evt.data || '{}');
+            ingestTelemetryEvent(e);
+            renderTelemetry();
+            if(String(e.agent_name) === 'Composer' && String(e.action).includes('compose')) setTimeout(()=>loadRun(), 250);
+          });
+        }catch(e){
+          log('SSE unavailable.');
+        }
+      }
+
+      function extractPatientLine(report){
+        const dem = (report?.patient_summary?.demographics || {});
+        const name = dem.name || dem.patient_name || dem.full_name;
+        const age = dem.age ?? dem.age_years;
+        const sex = dem.sex ?? dem.gender;
+        const bits = [name, age ? `${age}y` : null, sex].filter(Boolean);
+        return bits.join(' • ') || '—';
+      }
+
+      function renderAll(){
+        const report = RUN?.report_json || {};
+        const ps = report.patient_summary || {};
+        const meds = ps.medications || [];
+        const labs = ps.labs || [];
+        const phen = ps.phenotype || '—';
+        const geno = ps.genotype || '—';
+        const risk = (report.top_risks || [{}])[0]?.overall_risk;
+        const warns = (report.top_risks || [{}])[0]?.warnings || [];
+        const claims = (report.claims || []);
+        const conf = RUN?.confidence_json?.overall;
+
+        // Ensure waveform is patient-derived once artifacts are available.
+        try{
+          setWaveParamsFromPatientSummary(ps);
+        }catch(e){}
+        try{
+          ensure3DModel(ps);
+        }catch(e){}
+
+        document.getElementById('ptLine').textContent = extractPatientLine(report);
+        const chips = [];
+        if(phen && phen !== '—') chips.push(`<span class="chip">PGx: ${esc(phen)}</span>`);
+        if(geno && geno !== '—') chips.push(`<span class="chip">Genotype: ${esc(geno)}</span>`);
+        chips.push(`<span class="chip">Meds: ${meds.length}</span>`);
+        chips.push(`<span class="chip">Labs: ${labs.length}</span>`);
+        document.getElementById('ptChips').innerHTML = chips.join('');
+
+        document.getElementById('kRisk').textContent = fmt(risk);
+        document.getElementById('kPhen').textContent = String(phen || '—');
+
+        // Confidence badge
+        const badge = document.getElementById('confidenceBadge');
+        if(Number.isFinite(Number(conf))){
+          const v = Number(conf);
+          badge.textContent = `confidence ${fmt(v)}`;
+          badge.className = 'badge cyan';
+          if(v >= 0.75) badge.className = 'badge teal';
+          else if(v < 0.45) badge.className = 'badge amber';
+        } else {
+          badge.textContent = 'confidence —';
+          badge.className = 'badge cyan';
+        }
+
+        // Recommendation: best counterfactual (min after risk)
+        const cfs = (RUN?.counterfactuals || []);
+        let best = null;
+        if(cfs.length){
+          best = cfs.reduce((acc, c) => {
+            if(!acc) return c;
+            const a = Number((acc.risk_after_json||{}).overall_risk ?? 9e9);
+            const b = Number((c.risk_after_json||{}).overall_risk ?? 9e9);
+            return (b < a) ? c : acc;
+          }, null);
+        }
+        const rec = best
+          ? `Preferred simulated strategy: ${best.scenario_name} (after-risk ${fmt((best.risk_after_json||{}).overall_risk)}).`
+          : (claims.length ? String(claims[0].statement) : 'No recommendation available.');
+        document.getElementById('recommendation').textContent = rec;
+        document.getElementById('recCites').innerHTML = (claims[0]?.citations || []).slice(0,6).map(id => `<span class="chip" onclick="jumpEvidence(${id})">chunk ${id}</span>`).join('');
+
+        document.getElementById('warnings').innerHTML = warns.length
+          ? warns.slice(0, 8).map(w => `<div style="margin-top:6px;">• ${esc(w)}</div>`).join('')
+          : '<span class="muted">No warnings.</span>';
+
+        renderRoundingView();
+        renderEvidence();
+        renderAudit();
+        document.getElementById('fhir').textContent = JSON.stringify(RUN?.fhir_bundle_json || {}, null, 2);
+        drawCounterfactualChart();
+        drawRiskDonut();
+        drawLabGauges();
+        drawEvidenceCoverage();
+        drawDDIGraph();
+      }
+
+      function redrawAllCharts(){
+        if(!RUN) return;
+        drawCounterfactualChart();
+        drawRiskDonut();
+        drawLabGauges();
+        drawEvidenceCoverage();
+        drawDDIGraph();
+        try{ if(MODEL3D && MODEL3D.alive) MODEL3D.resize(); }catch(e){}
+      }
+
+      function toggleFocusMode(){
+        const on = document.body.classList.toggle('focusMode');
+        const btn = document.getElementById('focusBtn');
+        if(btn) btn.textContent = on ? 'Exit focus' : 'Focus mode';
+        // Give layout a moment to reflow before resizing canvases.
+        setTimeout(() => {
+          try{ redrawAllCharts(); }catch(e){}
+          try{ ensure3DModel(RUN?.report_json?.patient_summary || {}); }catch(e){}
+        }, 60);
+      }
+
+      function setBtnOn(id, on){
+        const el = document.getElementById(id);
+        if(!el) return;
+        el.className = on ? 'on' : '';
+      }
+      function applyVizPrefs(){
+        const layout = localStorage.getItem('medforge_viz_layout') || 'stack';
+        const size = localStorage.getItem('medforge_viz_size') || 'normal';
+        document.body.classList.toggle('vizCompact', layout === 'compact');
+        document.body.classList.toggle('vizSmall', size === 'small');
+        document.body.classList.toggle('vizBig', size === 'big');
+        setBtnOn('btnLayoutStack', layout === 'stack');
+        setBtnOn('btnLayoutCompact', layout === 'compact');
+        setBtnOn('btnSizeSmall', size === 'small');
+        setBtnOn('btnSizeNormal', size === 'normal');
+        setBtnOn('btnSizeBig', size === 'big');
+      }
+      function setVizLayout(layout){
+        localStorage.setItem('medforge_viz_layout', layout);
+        applyVizPrefs();
+        setTimeout(redrawAllCharts, 60);
+      }
+      function setVizSize(size){
+        localStorage.setItem('medforge_viz_size', size);
+        applyVizPrefs();
+        setTimeout(redrawAllCharts, 60);
+      }
+
+      function setRightPanelTab(tab){
+        try{ localStorage.setItem('medforge_right_tab', tab); }catch(e){}
+        const show = (id, on) => { const el = document.getElementById(id); if(el) el.style.display = on ? '' : 'none'; };
+        show('rpChat', tab === 'chat');
+        show('rpSignals', tab === 'signals');
+        show('rpLatency', tab === 'latency');
+        const setActive = (id, on) => {
+          const b = document.getElementById(id);
+          if(!b) return;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        };
+        setActive('rpTabChat', tab === 'chat');
+        setActive('rpTabSignals', tab === 'signals');
+        setActive('rpTabLatency', tab === 'latency');
+        // reflow scroll
+        try{ redrawAllCharts(); }catch(e){}
+      }
+
+      function renderRoundingView(){
+        const el = document.getElementById('rounding');
+        const report = RUN?.report_json || {};
+        const ps = report.patient_summary || {};
+        const meds = ps.medications || [];
+        const labs = ps.labs || [];
+        const claims = (report.claims || []);
+        const risk = (report.top_risks || [{}])[0]?.overall_risk;
+        const warnBadge = (Number(risk) >= 0.7) ? 'red' : (Number(risk) >= 0.4) ? 'amber' : 'teal';
+
+        const medList = meds.map(m => `<div class="item" style="margin-bottom:8px;"><b>${esc(m.name||'')}</b><div class="xs muted">${esc([m.dose,m.route,m.frequency].filter(Boolean).join(' • '))}</div></div>`).join('') || '<div class="xs muted">—</div>';
+        const labList = labs.map(l => `<div class="item" style="margin-bottom:8px;"><b>${esc(l.name||'')}</b><div class="xs muted">${esc(String(l.value))} ${esc(l.unit||'')}</div></div>`).join('') || '<div class="xs muted">—</div>';
+        const claimList = claims.slice(0,4).map((c,i)=>`<div class="item" style="margin-bottom:10px;"><div class="row"><div><b>Key claim ${i+1}</b></div><div class="xs muted">cites ${(c.citations||[]).length}</div></div><div class="small" style="margin-top:8px;">${esc(c.statement)}</div><div class="chips">${(c.citations||[]).slice(0,6).map(id=>`<span class="chip" onclick="jumpEvidence(${id})">chunk ${id}</span>`).join('')}</div></div>`).join('') || '<div class="xs muted">No claims.</div>';
+
+        el.innerHTML = `
+          <div class="grid2">
+            <div class="card">
+              <div class="row"><div class="xs muted">Medication list</div><span class="badge ${warnBadge}">risk ${fmt(risk)}</span></div>
+              <div class="divider"></div>
+              ${medList}
+            </div>
+            <div class="card">
+              <div class="xs muted">Labs</div>
+              <div class="divider"></div>
+              ${labList}
+            </div>
+          </div>
+          <div style="height:12px"></div>
+          <div class="card">
+            <div class="xs muted">Evidence-backed rationale</div>
+            <div class="divider"></div>
+            ${claimList}
+          </div>
+        `;
+      }
+
+      function renderEvidence(){
+        const el = document.getElementById('evidence');
+        const q = (document.getElementById('evSearch').value || '').trim().toLowerCase();
+        let ev = (RUN?.report_json?.evidence || []);
+        if(q){
+          ev = ev.filter(e => (String(e.text||'').toLowerCase().includes(q)) || String(e.chunk_id).includes(q) || String(e.page).includes(q));
+        }
+        if(!ev.length){
+          el.innerHTML = '<div class="xs muted">No evidence chunks loaded.</div>';
+          return;
+        }
+        el.innerHTML = ev.map(e => {
+          const meta = `${e.source} • p${e.page} • chunk ${e.chunk_id}`;
+          const t = String(e.text || '');
+          return `
+            <div class="item" style="margin-bottom:10px;">
+              <div class="row">
+                <div class="xs muted">${esc(meta)}</div>
+                <button onclick="copyText('${esc(t).replaceAll('\\n',' ')}')">Copy</button>
+              </div>
+              <div class="small" style="margin-top:8px; white-space:pre-wrap;">${esc(t)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAudit(){
+        const el = document.getElementById('audit');
+        const events = (AUDIT?.events || []);
+        if(!events.length){
+          el.innerHTML = '<div class="xs muted">No audit events.</div>';
+          return;
+        }
+        el.innerHTML = `
+          <div class="item">
+            <div class="row">
+              <div class="xs muted">Audit verify</div>
+              <span class="badge ${VERIFY?.ok ? 'teal' : 'red'}">${VERIFY?.ok ? 'verified' : 'FAILED'}</span>
+            </div>
+            <div class="xs muted" style="margin-top:8px;">Tail hash: <span class="mono">${esc(String(VERIFY?.tail_hash || ''))}</span></div>
+          </div>
+          <div class="divider"></div>
+          ${events.map(e => `
+            <div class="item" style="margin-bottom:10px;">
+              <div class="row">
+                <div><b>${esc(e.agent_name)}</b> <span class="xs muted">• ${esc(e.action)}</span></div>
+                <div class="mono xs muted">#${e.seq}</div>
+              </div>
+              <div class="xs muted" style="margin-top:8px;">hash <span class="mono">${esc(String(e.event_hash||'').slice(0,18))}…</span></div>
+            </div>
+          `).join('')}
+        `;
+      }
+
+      function copyText(s){
+        try{ navigator.clipboard.writeText(String(s||'')); }catch(e){}
+      }
+      function findEvidence(cid){
+        const ev = (RUN?.report_json?.evidence || []);
+        return ev.find(x => Number(x.chunk_id) === Number(cid)) || null;
+      }
+      function jumpEvidence(cid){
+        setTab('evidence');
+        const e = findEvidence(cid);
+        if(e){
+          document.getElementById('evSearch').value = String(cid);
+          renderEvidence();
+          log(`Jumped to chunk ${cid}.`);
+        } else {
+          log(`Chunk ${cid} not present in this run evidence list.`);
+        }
+      }
+
+      function resizeCanvasToDisplay(c){
+        if(!c) return;
+        const wrap = c.closest('.chartWrap') || c.parentElement;
+        if(!wrap) return;
+        const w = wrap.clientWidth || 640;
+        const h = wrap.clientHeight || 260;
+        if(c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+      }
+
+      async function ensure3DModel(ps){
+        const canvas = document.getElementById('model3d');
+        if(!canvas) return;
+        resizeCanvasToDisplay(canvas);
+        if(MODEL3D && MODEL3D.alive){
+          try{ MODEL3D.updateFromPatient(ps); MODEL3D.resize(); }catch(e){}
+          return;
+        }
+        const lineEl = document.getElementById('model3dLine');
+        const fallback2d = (msg) => {
+          try{
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width, H = canvas.height;
+            ctx.clearRect(0,0,W,H);
+            ctx.fillStyle = 'rgba(2,6,23,0.04)'; ctx.fillRect(0,0,W,H);
+            ctx.fillStyle = 'rgba(2,6,23,0.78)';
+            ctx.font = '14px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial';
+            ctx.fillText('3D model unavailable', 16, 28);
+            ctx.fillStyle = 'rgba(2,6,23,0.55)';
+            ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New"';
+            (String(msg||'')).split('\n').slice(0,4).forEach((ln,i)=>ctx.fillText(ln, 16, 54 + i*18));
+          }catch(e){}
+          if(lineEl) lineEl.textContent = '3D model unavailable in this browser session.';
+        };
+        try{
+          let THREE = null;
+          try{
+            THREE = await import('https://unpkg.com/three@0.161.0/build/three.module.js');
+          }catch(e){
+            THREE = await import('https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js');
+          }
+
+          const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true, powerPreference:'high-performance' });
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 200);
+          camera.position.set(0, 0.35, 2.9);
+
+          scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+          const key = new THREE.DirectionalLight(0xffffff, 1.0);
+          key.position.set(2, 3, 2);
+          scene.add(key);
+
+          const world = new THREE.Group();
+          scene.add(world);
+          const nodeGroup = new THREE.Group();
+          const edgeGroup = new THREE.Group();
+          const labelGroup = new THREE.Group();
+          world.add(edgeGroup, nodeGroup, labelGroup);
+
+          const raycaster = new THREE.Raycaster();
+          const mouse = new THREE.Vector2(0, 0);
+          let hover = null;
+
+          const makeLabel = (text) => {
+            const t = String(text || '').slice(0, 18);
+            const cnv = document.createElement('canvas');
+            cnv.width = 384; cnv.height = 96;
+            const g = cnv.getContext('2d');
+            g.clearRect(0,0,cnv.width,cnv.height);
+            g.fillStyle = 'rgba(255,255,255,0.92)';
+            g.fillRect(0,0,cnv.width,cnv.height);
+            g.strokeStyle = 'rgba(2,6,23,0.18)';
+            g.lineWidth = 4;
+            g.strokeRect(0,0,cnv.width,cnv.height);
+            g.fillStyle = 'rgba(2,6,23,0.88)';
+            g.font = 'bold 30px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial';
+            g.fillText(t, 14, 62);
+            const tex = new THREE.CanvasTexture(cnv);
+            tex.anisotropy = 4;
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent:true });
+            const sp = new THREE.Sprite(mat);
+            sp.scale.set(0.48, 0.14, 1);
+            return sp;
+          };
+
+          const clamp01 = (x) => Math.max(0, Math.min(1, Number(x) || 0));
+
+          const labelByName = new Map();
+          function setAllLabelsVisible(v){
+            labelByName.forEach(sp => { sp.visible = v; });
+          }
+          function buildNetwork(ps2){
+            nodeGroup.clear(); edgeGroup.clear(); labelGroup.clear();
+            labelByName.clear();
+            const medsFromPatient = (ps2?.medications || []).map(m=>String(m.name||'').trim()).filter(Boolean);
+            const pairs = Array.isArray(TELE.ddiPairs) ? TELE.ddiPairs : [];
+            const namesFromPairs = pairs.flatMap(p => [String(p.drug_a||'').trim(), String(p.drug_b||'').trim()]).filter(Boolean);
+            const names = Array.from(new Set([...medsFromPatient, ...namesFromPairs])).slice(0, 14);
+            const n = Math.max(3, names.length || 0);
+
+            const pos = new Map();
+            const nodeMeshes = new Map();
+            const baseGeo = new THREE.SphereGeometry(0.075, 28, 20);
+
+            // Node color by component dominance (fallback to accent).
+            const comps = (RUN?.report_json?.top_risks || [{}])[0]?.components || {};
+            const ddi = Number(comps.ddi ?? comps.ddi_risk ?? 0) || 0;
+            const pgx = Number(comps.pgx_clopidogrel ?? comps.pgx ?? 0) || 0;
+            const renal = Number(comps.renal_context ?? comps.renal ?? 0) || 0;
+            const dom = Math.max(ddi, pgx, renal);
+            const tint = (dom === ddi) ? 0xef4444 : (dom === pgx) ? 0x2563eb : 0x14b8a6;
+
+            for(let i=0;i<n;i++){
+              const name = names[i] || `med_${i+1}`;
+              const a = (Math.PI*2)*(i/n) - Math.PI/2;
+              const r = 0.95 + (i%3)*0.06;
+              const y = (i%2===0 ? 0.18 : -0.14) + (i%5===0 ? 0.06 : 0);
+              const p3 = new THREE.Vector3(Math.cos(a)*r, y, Math.sin(a)*r);
+              pos.set(name, p3);
+
+              const mat = new THREE.MeshStandardMaterial({
+                color: tint,
+                roughness: 0.35,
+                metalness: 0.12,
+                emissive: 0x0b1220,
+                emissiveIntensity: 0.25,
+              });
+              const m = new THREE.Mesh(baseGeo, mat);
+              m.position.copy(p3);
+              m.userData = { kind:'node', name };
+              nodeGroup.add(m);
+              nodeMeshes.set(name, m);
+
+              const lab = makeLabel(name);
+              lab.position.copy(p3.clone().add(new THREE.Vector3(0, 0.16, 0)));
+              lab.userData = { kind:'label', name };
+              lab.visible = false;
+              labelGroup.add(lab);
+              labelByName.set(name, lab);
+            }
+
+            // Edges: cylinders sized by p_interaction.
+            for(const p of pairs.slice(0, 40)){
+              const a = String(p.drug_a||'').trim();
+              const b = String(p.drug_b||'').trim();
+              if(!a || !b) continue;
+              const A = pos.get(a), B = pos.get(b);
+              if(!A || !B) continue;
+              const prob = clamp01(p.p_interaction);
+              const usedFallback = Boolean(p.used_fallback);
+              const col = usedFallback ? new THREE.Color(0xf59e0b) : new THREE.Color(0xef4444).lerp(new THREE.Color(0x2563eb), 1 - prob);
+              const radius = 0.01 + prob * 0.03;
+              const dir = new THREE.Vector3().subVectors(B, A);
+              const len = dir.length();
+              if(len < 0.001) continue;
+              const mid = new THREE.Vector3().addVectors(A, B).multiplyScalar(0.5);
+              const geo = new THREE.CylinderGeometry(radius, radius, len, 10, 1, true);
+              const mat = new THREE.MeshStandardMaterial({
+                color: col,
+                roughness: 0.55,
+                metalness: 0.05,
+                transparent: true,
+                opacity: 0.22 + 0.65 * prob,
+                emissive: col.clone().multiplyScalar(0.15),
+                emissiveIntensity: 0.9,
+              });
+              const edge = new THREE.Mesh(geo, mat);
+              edge.position.copy(mid);
+              edge.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+              edge.userData = { kind:'edge', a, b, prob, label: String(p.label||''), usedFallback };
+              edgeGroup.add(edge);
+            }
+
+            const edgeN = edgeGroup.children.length;
+            if(lineEl){
+              lineEl.textContent = edgeN
+                ? `DDI edges: ${edgeN} • Hover a node/edge for details • Drag to rotate • Scroll to zoom`
+                : `No DDI edges in this run • Drag to rotate • Scroll to zoom`;
+            }
+          }
+
+          function applyRiskTint(){
+            const overall = clamp01((RUN?.report_json?.top_risks || [{}])[0]?.overall_risk);
+            const col = new THREE.Color().setHSL(0.55 - 0.55*overall, 0.85, 0.55);
+            nodeGroup.children.forEach(ch => {
+              if(ch.material && ch.material.color){
+                ch.material.color.lerp(col, 0.25);
+                ch.material.emissive = col.clone().multiplyScalar(0.08);
+              }
+            });
+          }
+
+          let dragging = false, lastX = 0, lastY = 0;
+          canvas.addEventListener('pointerdown', (e)=>{ dragging=true; lastX=e.clientX; lastY=e.clientY; canvas.setPointerCapture(e.pointerId); });
+          canvas.addEventListener('pointerup', ()=>{ dragging=false; });
+          canvas.addEventListener('pointerleave', ()=>{ dragging=false; });
+          canvas.addEventListener('pointermove', (e)=>{
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+            if(dragging){
+              const dx = (e.clientX - lastX) / 220;
+              const dy = (e.clientY - lastY) / 220;
+              world.rotation.y += dx;
+              world.rotation.x += dy;
+              lastX = e.clientX; lastY = e.clientY;
+              return;
+            }
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects([...edgeGroup.children, ...nodeGroup.children], false);
+            hover = hits.length ? hits[0].object : null;
+            setAllLabelsVisible(false);
+            if(lineEl && hover && hover.userData){
+              if(hover.userData.kind === 'edge'){
+                const u = hover.userData;
+                const la = labelByName.get(u.a);
+                const lb = labelByName.get(u.b);
+                if(la) la.visible = true;
+                if(lb) lb.visible = true;
+                lineEl.textContent = `${u.a} ↔ ${u.b} • p=${fmt(u.prob)}${u.usedFallback ? ' • fallback' : ''}${u.label ? ' • ' + u.label : ''}`;
+              } else if(hover.userData.kind === 'node'){
+                const u = hover.userData;
+                const ln = labelByName.get(u.name);
+                if(ln) ln.visible = true;
+                const degree = edgeGroup.children.filter(ed => (ed.userData?.a === u.name || ed.userData?.b === u.name)).length;
+                lineEl.textContent = `${u.name} • degree ${degree} • hover edges for p_interaction`;
+              }
+            }
+          });
+          canvas.addEventListener('wheel', (e)=>{
+            e.preventDefault();
+            camera.position.z = Math.max(1.8, Math.min(6.5, camera.position.z + (e.deltaY > 0 ? 0.18 : -0.18)));
+          }, { passive:false });
+
+          MODEL3D = {
+            alive: true,
+            updateFromPatient: (ps2) => buildNetwork(ps2),
+            resize: () => {
+              resizeCanvasToDisplay(canvas);
+              const w = canvas.width, h = canvas.height;
+              renderer.setSize(w, h, false);
+              camera.aspect = w / Math.max(1, h);
+              camera.updateProjectionMatrix();
+            },
+          };
+
+          buildNetwork(ps);
+          MODEL3D.resize();
+          applyRiskTint();
+
+          let t0 = performance.now();
+          const tick = (tNow) => {
+            if(!MODEL3D || !MODEL3D.alive) return;
+            const dt = Math.min(0.05, (tNow - t0) / 1000);
+            t0 = tNow;
+            if(!dragging){
+              world.rotation.y += dt * 0.14;
+            }
+            // Billboard labels.
+            labelGroup.children.forEach(sp => { sp.quaternion.copy(camera.quaternion); });
+            applyRiskTint();
+            renderer.render(scene, camera);
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }catch(e){
+          fallback2d(String(e?.message || e));
+        }
+      }
+
+      function drawCounterfactualChart(){
+        const c = document.getElementById('cfChart');
+        if(!c) return;
+        resizeCanvasToDisplay(c);
+        const ctx = c.getContext('2d');
+        if(!ctx) return;
+        const W=c.width, H=c.height;
+        ctx.clearRect(0,0,W,H);
+        const cfs = (RUN?.counterfactuals || []);
+        if(!cfs.length){
+          ctx.fillStyle = 'rgba(71,85,105,0.9)';
+          ctx.font = '13px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\"';
+          ctx.fillText('no counterfactuals', 12, 24);
+          document.getElementById('cfLine').textContent = '—';
+          return;
+        }
+        const pts = cfs.map(x => Number((x.risk_after_json || {}).overall_risk)).filter(v => Number.isFinite(v));
+        const max = Math.max(1, ...pts);
+        const barGap = 14;
+        const bw = Math.max(28, Math.floor((W - 32) / cfs.length) - barGap);
+        let best=null;
+        for(let i=0;i<cfs.length;i++){
+          const after = Number((cfs[i].risk_after_json || {}).overall_risk);
+          if(best === null || after < best) best = after;
+        }
+        for(let i=0;i<cfs.length;i++){
+          const after = Number((cfs[i].risk_after_json || {}).overall_risk);
+          const x = 16 + i*(bw + barGap);
+          const barH = Number.isFinite(after) ? Math.round((after/max) * (H-52)) : 0;
+          const y = (H-24) - barH;
+          const isBest = after === best;
+          ctx.fillStyle = isBest ? 'rgba(37,99,235,0.88)' : 'rgba(20,184,166,0.82)';
+          ctx.fillRect(x, y, bw, barH);
+          ctx.fillStyle = 'rgba(2,6,23,0.72)';
+          ctx.font = '13px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New"';
+          ctx.fillText(String(i+1), x + bw/2 - 4, H-6);
+        }
+        document.getElementById('cfLine').textContent = `Best after-risk: ${fmt(best)}`;
+      }
+
+      function drawRiskDonut(){
+        const c = document.getElementById('riskDonut');
+        if(!c) return;
+        resizeCanvasToDisplay(c);
+        const ctx = c.getContext('2d');
+        if(!ctx) return;
+        const W = c.width, H = c.height;
+        ctx.clearRect(0,0,W,H);
+        const comps = (RUN?.report_json?.top_risks || [{}])[0]?.components || {};
+        const ddi = Number(comps.ddi ?? comps.ddi_risk ?? 0) || 0;
+        const pgx = Number(comps.pgx_clopidogrel ?? comps.pgx ?? 0) || 0;
+        const renal = Number(comps.renal_context ?? comps.renal ?? 0) || 0;
+        const parts = [
+          { label:'DDI',   v: Math.max(0, ddi),   col: 'rgb(239,68,68)' },
+          { label:'PGx',   v: Math.max(0, pgx),   col: 'rgb(37,99,235)' },
+          { label:'Renal', v: Math.max(0, renal), col: 'rgb(20,184,166)' },
+        ];
+        const sum = Math.max(0.0001, parts.reduce((a,p)=>a+p.v,0));
+        const cx = W * 0.28, cy = H * 0.55;
+        const size = Math.min(W, H) * 0.36;
+        const outer = size;
+        const inner = size * 0.58;
+        const lineW = outer - inner;
+        let a0 = -Math.PI/2;
+        for(const p of parts){
+          const a1 = a0 + (Math.PI*2)*(p.v/sum);
+          ctx.strokeStyle = p.col;
+          ctx.lineWidth = lineW;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(cx, cy, (outer+inner)/2, a0, a1);
+          ctx.stroke();
+          a0 = a1;
+        }
+        ctx.strokeStyle = 'rgba(2,6,23,0.1)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, outer, 0, Math.PI*2); ctx.stroke();
+        ctx.fillStyle = '#f8fbff';
+        ctx.beginPath(); ctx.arc(cx, cy, inner - 1, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = 'rgba(2,6,23,0.06)';
+        ctx.stroke();
+
+        const risk = (RUN?.report_json?.top_risks || [{}])[0]?.overall_risk;
+        document.getElementById('riskCompLine').textContent = `overall ${fmt(risk)} • ddi ${fmt(ddi)} • pgx ${fmt(pgx)} • renal ${fmt(renal)}`;
+
+        const legX = W * 0.58, legY = H * 0.2, legDy = Math.max(22, H * 0.12);
+        ctx.font = '600 14px ui-sans-serif, system-ui, Segoe UI, Roboto, Arial';
+        for(let i = 0; i < parts.length; i++){
+          const p = parts[i];
+          const y = legY + i * legDy;
+          ctx.fillStyle = p.col;
+          ctx.fillRect(legX, y - 10, 14, 14);
+          ctx.fillStyle = 'rgba(2,6,23,0.85)';
+          ctx.fillText(`${p.label}: ${fmt(p.v)}`, legX + 20, y);
+        }
+      }
+
+      function drawLabGauges(){
+        const c = document.getElementById('labGauges');
+        if(!c) return;
+        resizeCanvasToDisplay(c);
+        const ctx = c.getContext('2d');
+        if(!ctx) return;
+        const W = c.width, H = c.height;
+        ctx.clearRect(0,0,W,H);
+        const labs = (RUN?.report_json?.patient_summary?.labs || []);
+        if(!labs.length){
+          ctx.fillStyle = 'rgba(71,85,105,0.9)';
+          ctx.font = '14px ui-monospace, Menlo, Monaco, Consolas, monospace';
+          ctx.fillText('no labs', 16, 28);
+          document.getElementById('labLine').textContent = '—';
+          return;
+        }
+        const ranges = {
+          egfr_ml_min_1_73m2: { min:0, max:120 },
+          creatinine_mg_dl: { min:0, max:3.0 },
+        };
+        const show = labs.slice(0, 4);
+        const pad = 16;
+        const rowH = (H - pad * 2) / show.length;
+        const barH = Math.min(20, rowH * 0.5);
+        for(let i = 0; i < show.length; i++){
+          const l = show[i];
+          const name = String(l.name || '').toLowerCase();
+          const v = Number(l.value);
+          const unit = String(l.unit || '');
+          const r = ranges[name] || { min: 0, max: Math.max(1, Number.isFinite(v) ? v*1.4 : 1) };
+          const t = Number.isFinite(v) ? Math.max(0, Math.min(1, (v - r.min) / (r.max - r.min + 1e-9))) : 0;
+          const y = pad + i * rowH + rowH / 2;
+          ctx.fillStyle = 'rgba(2,6,23,0.8)';
+          ctx.font = '13px ui-monospace, Menlo, Monaco, Consolas, monospace';
+          ctx.fillText(l.name, 16, y - 2);
+          const bx = W * 0.36, bw = W * 0.46, by = y - barH/2;
+          ctx.fillStyle = 'rgba(2,6,23,0.08)';
+          ctx.fillRect(bx, by, bw, barH);
+          const fillW = Math.max(4, Math.round(bw * t));
+          ctx.fillStyle = 'rgba(20,184,166,0.88)';
+          ctx.fillRect(bx, by, fillW, barH);
+          ctx.fillStyle = 'rgba(2,6,23,0.7)';
+          ctx.font = '12px ui-sans-serif, system-ui, Arial';
+          ctx.fillText(`${fmt(v)} ${unit}`.trim(), bx + bw + 10, y + 4);
+        }
+        document.getElementById('labLine').textContent = `showing ${Math.min(4, labs.length)} lab(s)`;
+      }
+
+      function drawEvidenceCoverage(){
+        const c = document.getElementById('evCoverage');
+        if(!c) return;
+        resizeCanvasToDisplay(c);
+        const ctx = c.getContext('2d');
+        if(!ctx) return;
+        const W = c.width, H = c.height;
+        ctx.clearRect(0,0,W,H);
+        const ev = (RUN?.report_json?.evidence || []);
+        const claims = (RUN?.report_json?.claims || []);
+        const cited = new Set();
+        for(const c2 of claims){
+          for(const id of (c2.citations || [])) cited.add(Number(id));
+        }
+        const used = TELE.evidenceUsed ? TELE.evidenceUsed.size : 0;
+        const total = ev.length || 0;
+        const citedN = cited.size;
+        const series = [
+          { label: 'Retrieved', v: total, col: 'rgba(37,99,235,0.88)' },
+          { label: 'Used', v: used, col: 'rgba(20,184,166,0.88)' },
+          { label: 'Cited', v: citedN, col: 'rgba(245,158,11,0.88)' },
+        ];
+        const max = Math.max(1, ...series.map(s=>s.v));
+        const bx = 20, bw = W - 40;
+        const top = 20;
+        const barH = Math.min(24, (H - top * 2) / 3 - 8);
+        const gap = 12;
+        for(let i = 0; i < series.length; i++){
+          const s = series[i];
+          const y = top + i * (barH + gap);
+          ctx.fillStyle = 'rgba(2,6,23,0.06)';
+          ctx.fillRect(bx, y, bw, barH);
+          const fillW = Math.max(4, Math.round((s.v/max)*bw));
+          ctx.fillStyle = s.col;
+          ctx.fillRect(bx, y, fillW, barH);
+          ctx.fillStyle = 'rgba(2,6,23,0.82)';
+          ctx.font = '13px ui-monospace, Menlo, Monaco, Consolas, monospace';
+          ctx.fillText(`${s.label}: ${s.v}`, bx, y - 4);
+        }
+        const pct = total ? Math.round((citedN/total)*100) : 0;
+        document.getElementById('evLine').textContent = `cited ${citedN}/${total} (${pct}%)`;
+      }
+
+      function ddiNodes(){
+        const report = RUN?.report_json || {};
+        const meds = (report.patient_summary || {}).medications || [];
+        const names = meds.map(m => String(m.name || '').trim()).filter(Boolean);
+        const uniq = Array.from(new Set(names));
+        return uniq.length ? uniq : ['(no meds)'];
+      }
+      function ddiEdges(){
+        const pairs = Array.isArray(TELE.ddiPairs) ? TELE.ddiPairs : [];
+        return pairs
+          .map(p => ({
+            a: String(p.drug_a || ''),
+            b: String(p.drug_b || ''),
+            p: Number(p.p_interaction),
+            label: String(p.label || ''),
+            used_fallback: Boolean(p.used_fallback),
+          }))
+          .filter(e => e.a && e.b);
+      }
+      function drawDDIGraph(){
+        const c = document.getElementById('ddiGraph');
+        if(!c) return;
+        resizeCanvasToDisplay(c);
+        const ctx = c.getContext('2d');
+        if(!ctx) return;
+        const W = c.width, H = c.height;
+        ctx.clearRect(0,0,W,H);
+        ctx.fillStyle = 'rgba(2,6,23,0.03)';
+        ctx.fillRect(0,0,W,H);
+        const nodes = ddiNodes();
+        const edges = ddiEdges();
+        if(nodes.length === 1 && nodes[0] === '(no meds)'){
+          ctx.fillStyle = 'rgba(71,85,105,0.95)';
+          ctx.font = '14px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\"';
+          ctx.fillText('Load a case to render interactions', 16, 26);
+          return;
+        }
+        const cx = Math.round(W*0.50), cy = Math.round(H*0.54);
+        const R = Math.min(W,H)*0.32;
+        const pos = {};
+        for(let i=0;i<nodes.length;i++){
+          const a = (Math.PI*2)*(i/nodes.length) - Math.PI/2;
+          pos[nodes[i]] = { x: cx + Math.cos(a)*R, y: cy + Math.sin(a)*R };
+        }
+        // edges
+        for(const e of edges){
+          const A = pos[e.a], B = pos[e.b];
+          if(!A || !B) continue;
+          const sev = Math.max(0.05, Math.min(1.0, Number.isFinite(e.p)? e.p : 0.1));
+          ctx.strokeStyle = e.used_fallback ? `rgba(245,158,11,${0.22 + 0.55*sev})` : `rgba(239,68,68,${0.16 + 0.62*sev})`;
+          ctx.lineWidth = 1 + 4*sev;
+          ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.stroke();
+        }
+        // nodes
+        for(const n of nodes){
+          const p = pos[n];
+          ctx.fillStyle = 'rgba(37,99,235,0.92)';
+          ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle = 'rgba(2,6,23,0.10)';
+          ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = 'rgba(2,6,23,0.86)';
+          ctx.font = '12px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial';
+          ctx.fillText(n.slice(0, 18), p.x + 12, p.y + 4);
+        }
+        if(GRAPH_HOVER){
+          ctx.fillStyle = 'rgba(2,6,23,0.85)';
+          ctx.fillRect(14, 14, Math.min(W-28, 560), 72);
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\"';
+          ctx.fillText(GRAPH_HOVER, 24, 40);
+        }
+      }
+      (function attachDDIMouse(){
+        const c = document.getElementById('ddiGraph');
+        if(!c) return;
+        c.addEventListener('mousemove', (evt) => {
+          const rect = c.getBoundingClientRect();
+          const x = (evt.clientX - rect.left) * (c.width / rect.width);
+          const y = (evt.clientY - rect.top) * (c.height / rect.height);
+          const nodes = ddiNodes();
+          const cx = Math.round(c.width*0.50), cy = Math.round(c.height*0.54);
+          const R = Math.min(c.width,c.height)*0.32;
+          let hover = null;
+          for(let i=0;i<nodes.length;i++){
+            const a = (Math.PI*2)*(i/nodes.length) - Math.PI/2;
+            const px = cx + Math.cos(a)*R;
+            const py = cy + Math.sin(a)*R;
+            const d = Math.hypot(px-x, py-y);
+            if(d <= 12) hover = `drug: ${nodes[i]}`;
+          }
+          if(!hover){
+            const edges = ddiEdges();
+            for(const e of edges){
+              const iA = nodes.indexOf(e.a), iB = nodes.indexOf(e.b);
+              if(iA < 0 || iB < 0) continue;
+              const aA = (Math.PI*2)*(iA/nodes.length) - Math.PI/2;
+              const aB = (Math.PI*2)*(iB/nodes.length) - Math.PI/2;
+              const Ax = cx + Math.cos(aA)*R, Ay = cy + Math.sin(aA)*R;
+              const Bx = cx + Math.cos(aB)*R, By = cy + Math.sin(aB)*R;
+              const t = ((x-Ax)*(Bx-Ax) + (y-Ay)*(By-Ay)) / ((Bx-Ax)*(Bx-Ax) + (By-Ay)*(By-Ay) + 1e-6);
+              const tt = Math.max(0, Math.min(1, t));
+              const lx = Ax + (Bx-Ax)*tt, ly = Ay + (By-Ay)*tt;
+              const dist = Math.hypot(lx-x, ly-y);
+              if(dist <= 7){
+                hover = `DDI: ${e.a} + ${e.b} • p_interaction=${fmt(e.p)} • ${e.label}${e.used_fallback ? ' • fallback' : ''}`;
+                break;
+              }
+            }
+          }
+          GRAPH_HOVER = hover;
+          drawDDIGraph();
+        }, { passive:true });
+        c.addEventListener('mouseleave', () => { GRAPH_HOVER=null; drawDDIGraph(); });
+      })();
+
+      // --- Chat ---
+      function pushBubble(role, text, citations, meta){
+        const el = document.getElementById('chatlog');
+        const cits = (citations||[]).map(id => `<span class="chip" onclick="jumpEvidence(${id})">chunk ${id}</span>`).join(' ');
+        const llmBadge = (meta && meta.llm_used) ? '<span class="badge teal" style="margin-left:8px;">LLM</span>' : '';
+        const b = document.createElement('div');
+        b.className = 'bubble';
+        b.innerHTML = `
+          <div class="meta"><div><b>${esc(role)}</b>${llmBadge}</div><div>${esc(now())}</div></div>
+          <div class="txt">${esc(text)}</div>
+          ${cits ? `<div class="chips">${cits}</div>` : ``}
+        `;
+        el.appendChild(b);
+        el.scrollTop = el.scrollHeight;
+      }
+      function setHints(prompts){
+        const el = document.getElementById('hints');
+        el.innerHTML = (prompts||[]).slice(0,6).map(p => `<span class="chip" onclick="quickPrompt('${encodeURIComponent(p)}')">${esc(p)}</span>`).join('');
+      }
+      function quickPrompt(enc){
+        document.getElementById('chat').value = decodeURIComponent(enc || '');
+        sendChat();
+      }
+      function primeChatUX(){
+        pushBubble('MedForge', 'Clinician view: I answer only using this run’s artifacts + citations.\\n\\nTry: “Why is the risk high?” “Compare counterfactuals” “chunk 12”.', []);
+        setHints(['/demo','/analyze','Why is the risk high?','Compare counterfactuals','Show evidence and citations','/tab evidence']);
+        const input = document.getElementById('chat');
+        input.addEventListener('keydown', (e) => {
+          if(e.key === 'Enter'){ e.preventDefault(); sendChat(); }
+        });
+      }
+
+      async function sendChat(){
+        const msg = (document.getElementById('chat').value || '').trim();
+        if(!msg) return;
+        document.getElementById('chat').value = '';
+        pushBubble('You', msg, []);
+        if(msg.startsWith('/')){
+          const parts = msg.split(/\\s+/);
+          const cmd = (parts[0]||'').toLowerCase();
+          if(cmd === '/demo'){ startDemo(); return; }
+          if(cmd === '/analyze'){ runCustom(); return; }
+          if(cmd === '/load'){ const rid = parts[1]||''; document.getElementById('runId').value = rid; loadRun(); return; }
+          if(cmd === '/tab'){ setTab(String(parts[1]||'rounding')); return; }
+          pushBubble('MedForge', 'Unknown command. Try /demo /analyze /load <run_id> /tab evidence', []);
+          return;
+        }
+        const rid = (document.getElementById('runId').value || '').trim();
+        if(!rid){ pushBubble('MedForge', 'No run loaded. Use Demo patient / Analyze patient.', []); return; }
+        pushBubble('MedForge', '…', []);
+        try{
+          const overrides = getOpenAIOverrides();
+          const r = await fetch(`${API_BASE}/v1/runs/${rid}/chat`, {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({message: msg, ...overrides}),
+          });
+          const data = await r.json();
+          const el = document.getElementById('chatlog');
+          if(el && el.lastElementChild && el.lastElementChild.textContent.includes('…')) el.lastElementChild.remove();
+          if(!data.ok){ pushBubble('MedForge', 'Chat unavailable for this run.', []); return; }
+          pushBubble('MedForge', data.answer, data.citations || [], data.meta || {});
+          setHints(data.suggested_prompts || []);
+        }catch(e){
+          pushBubble('MedForge', 'Chat error: ' + (e?.message || e), []);
+        }
+      }
+
+      async function downloadTrustBundle(){
+        const id = (document.getElementById('runId').value || '').trim();
+        if(!id) return;
+        try{
+          const r = await fetch(`${API_BASE}/v1/runs/${id}/trust-bundle`, { cache:'no-store' });
+          if(!r.ok){ pushBubble('MedForge', 'Trust bundle unavailable for this run.', []); return; }
+          const data = await r.json();
+          const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `medforge_trust_bundle_${id}.json`;
+          document.body.appendChild(a); a.click(); a.remove();
+          pushBubble('MedForge', 'Downloaded trust bundle.', []);
+        }catch(e){
+          pushBubble('MedForge', 'Export failed.', []);
+        }
+      }
+
+      init();
+    </script>
+  </body>
+</html>
+

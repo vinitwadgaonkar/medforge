@@ -1,0 +1,36 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: medforge
+      POSTGRES_PASSWORD: medforge
+      POSTGRES_DB: medforge
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medforge -d medforge"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - medforge_db:/var/lib/postgresql/data
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://medforge:medforge@db:5432/medforge
+      MEDFORGE_CPIC_PDF_URL: https://files.cpicpgx.org/data/guideline/publication/clopidogrel/2022/35034351.pdf
+      MEDFORGE_CPIC_PDF_PATH: /app/docs/cpic_clopidogrel_cyp2c19_2022.pdf
+      MEDFORGE_EMBED_MODEL: sentence-transformers/all-MiniLM-L6-v2
+      MEDFORGE_DDI_MODEL: jialicheng/ddi_biobert
+      MEDFORGE_APP_TITLE: MedForge
+      MEDFORGE_LOG_LEVEL: INFO
+      # Optional (for wording only): OPENAI_API_KEY
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  medforge_db:

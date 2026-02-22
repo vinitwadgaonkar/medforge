@@ -1,0 +1,1369 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MedForge • Medication Safety Pharmacist Console</title>
+    <style>
+      :root{
+        --bg: #f6f8fb;
+        --panel: #ffffff;
+        --panel2:#f2f6fb;
+        --text: #0f172a;
+        --muted:#475569;
+        --muted2:#64748b;
+        --stroke: rgba(15, 23, 42, .10);
+        --accent:#0ea5e9;      /* cyan */
+        --accent2:#14b8a6;     /* teal */
+        --danger:#ef4444;      /* red */
+        --warn:#f59e0b;        /* amber */
+        --ok:#10b981;          /* green */
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New";
+        --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+        --shadow: 0 18px 60px rgba(2, 6, 23, .10);
+      }
+      *{ box-sizing:border-box; }
+      body{
+        margin:0;
+        font-family: var(--sans);
+        color: var(--text);
+        background:
+          radial-gradient(900px 450px at 10% 10%, rgba(14,165,233,.10), transparent 65%),
+          radial-gradient(900px 500px at 90% 20%, rgba(20,184,166,.10), transparent 60%),
+          linear-gradient(180deg, #f6f8fb, #eef3f9);
+        min-height: 100vh;
+      }
+
+      .topbar{
+        position: sticky; top:0; z-index: 20;
+        background: rgba(246, 248, 251, .80);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--stroke);
+      }
+      .topbar-inner{
+        width: 100%; max-width: 100%;
+        margin: 0 auto;
+        padding: 12px 16px;
+        display:flex;
+        align-items:center;
+        justify-content: space-between;
+        gap: 12px;
+        box-sizing: border-box;
+      }
+      .brand{
+        display:flex; align-items:center; gap:10px;
+      }
+      .logo{
+        width:34px; height:34px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(14,165,233,.95), rgba(20,184,166,.95));
+        box-shadow: 0 0 0 1px rgba(2, 6, 23, .08), 0 12px 30px rgba(14,165,233,.18);
+      }
+      .brand h1{ margin:0; font-size: 13px; letter-spacing:.10em; text-transform: uppercase; }
+      .brand .sub{ color: var(--muted); font-size: 12px; margin-top: 2px; }
+      .rightActions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+      .pill{
+        display:inline-flex; align-items:center; gap:8px;
+        padding: 6px 10px;
+        border: 1px solid var(--stroke);
+        background: var(--panel);
+        border-radius: 999px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .dot{
+        width:10px; height:10px; border-radius:999px; background: var(--accent);
+        box-shadow: 0 0 0 4px rgba(14,165,233,.12);
+      }
+      .dot.ok{ background: var(--ok); box-shadow: 0 0 0 4px rgba(16,185,129,.14);}
+      .dot.warn{ background: var(--warn); box-shadow: 0 0 0 4px rgba(245,158,11,.14);}
+      .dot.bad{ background: var(--danger); box-shadow: 0 0 0 4px rgba(239,68,68,.14);}
+      .mono{ font-family: var(--mono); }
+      button{
+        cursor:pointer;
+        border: 1px solid var(--stroke);
+        background: var(--panel);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 9px 12px;
+        font-size: 12px;
+        box-shadow: 0 2px 0 rgba(2,6,23,.03);
+      }
+      button.primary{
+        background: linear-gradient(135deg, rgba(14,165,233,.95), rgba(20,184,166,.92));
+        color: #06202a;
+        border-color: rgba(14,165,233,.30);
+        box-shadow: 0 10px 28px rgba(14,165,233,.20);
+      }
+      button:hover{ transform: translateY(-1px); }
+      button:active{ transform: translateY(0px); }
+      input{
+        border: 1px solid var(--stroke);
+        border-radius: 12px;
+        padding: 9px 10px;
+        font-size: 12px;
+        outline: none;
+        background: var(--panel);
+        color: var(--text);
+        min-width: 320px;
+        font-family: var(--mono);
+      }
+
+      .wrap{
+        width: 100%; max-width: 100%;
+        margin: 0 auto;
+        padding: 14px 16px 120px;
+        box-sizing: border-box;
+      }
+      .layout{
+        display:grid;
+        grid-template-columns: 340px 1fr 360px;
+        gap: 14px;
+        align-items: start;
+      }
+      .panel{
+        background: var(--panel);
+        border: 1px solid var(--stroke);
+        border-radius: 16px;
+        padding: 14px;
+        box-shadow: 0 10px 40px rgba(2, 6, 23, .06);
+      }
+      .panel h2{
+        margin:0 0 10px;
+        font-size: 11px;
+        letter-spacing:.14em;
+        text-transform: uppercase;
+        color: var(--muted2);
+      }
+      .divider{ height:1px; background: rgba(15,23,42,.08); margin: 12px 0; }
+      .row{ display:flex; align-items:center; justify-content:space-between; gap: 12px; }
+      .muted{ color: var(--muted); }
+      .small{ font-size: 12px; }
+      .xs{ font-size: 11px; color: var(--muted2); }
+
+      /* Sessions */
+      .sessions{ display:grid; gap: 10px; }
+      .sess{
+        border: 1px solid rgba(15,23,42,.08);
+        background: linear-gradient(180deg, #ffffff, #f7fbff);
+        border-radius: 14px;
+        padding: 10px;
+        cursor:pointer;
+      }
+      .sess:hover{ border-color: rgba(14,165,233,.25); }
+      .sess .id{ font-family: var(--mono); font-size: 11px; color: var(--muted2); }
+      .sess .ttl{ margin-top: 6px; font-size: 12px; }
+      .badge{
+        display:inline-flex; align-items:center; gap:6px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(15,23,42,.10);
+        font-size: 11px;
+        background: rgba(241,245,249,.60);
+      }
+      .badge.teal{ border-color: rgba(20,184,166,.28); background: rgba(20,184,166,.08); color: #0b4a43;}
+      .badge.cyan{ border-color: rgba(14,165,233,.28); background: rgba(14,165,233,.08); color: #08304b;}
+      .badge.red{ border-color: rgba(239,68,68,.25); background: rgba(239,68,68,.08); color:#5a0f13;}
+      .badge.amber{ border-color: rgba(245,158,11,.28); background: rgba(245,158,11,.10); color:#4a2b07;}
+
+      /* Main content */
+      .hero{
+        display:grid;
+        grid-template-columns: 1.25fr .75fr;
+        gap: 12px;
+      }
+      .card{
+        border: 1px solid rgba(15,23,42,.08);
+        background: linear-gradient(180deg, #ffffff, #f8fbff);
+        border-radius: 16px;
+        padding: 12px;
+      }
+      .grid2{
+        display:grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .kpis{
+        display:grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .kpi{
+        border: 1px solid rgba(15,23,42,.08);
+        border-radius: 14px;
+        background: #fbfdff;
+        padding: 10px;
+        min-height: 68px;
+      }
+      .kpi .t{ font-size: 11px; letter-spacing:.10em; text-transform: uppercase; color: var(--muted2); }
+      .kpi .v{ margin-top: 8px; font-size: 16px; font-family: var(--mono); }
+
+      .warnBox{
+        border: 1px solid rgba(245,158,11,.24);
+        background: rgba(245,158,11,.08);
+        border-radius: 14px;
+        padding: 10px;
+      }
+      .dangerBox{
+        border: 1px solid rgba(239,68,68,.24);
+        background: rgba(239,68,68,.06);
+        border-radius: 14px;
+        padding: 10px;
+      }
+      .okBox{
+        border: 1px solid rgba(16,185,129,.22);
+        background: rgba(16,185,129,.06);
+        border-radius: 14px;
+        padding: 10px;
+      }
+
+      .tabs{ display:flex; gap: 10px; flex-wrap:wrap; margin-top: 12px; }
+      .tab{
+        padding: 8px 10px;
+        border-radius: 12px;
+        border: 1px solid rgba(15,23,42,.10);
+        background: rgba(241,245,249,.70);
+        font-size: 12px;
+        color: var(--muted);
+        cursor:pointer;
+      }
+      .tab.active{
+        background: linear-gradient(180deg, rgba(14,165,233,.14), rgba(20,184,166,.10));
+        border-color: rgba(14,165,233,.25);
+        color: var(--text);
+      }
+      pre{
+        margin:0;
+        background: #0b1220;
+        color: #e5eef8;
+        border-radius: 14px;
+        padding: 12px;
+        overflow:auto;
+        max-height: 360px;
+        font-family: var(--mono);
+        font-size: 12px;
+        border: 1px solid rgba(2,6,23,.25);
+      }
+
+      /* Right rail telemetry */
+      .tele{
+        display:grid;
+        gap: 10px;
+      }
+      .miniList{ display:grid; gap: 8px; }
+      .miniRow{
+        display:grid;
+        grid-template-columns: 132px 1fr 70px;
+        gap: 10px;
+        align-items:center;
+        font-size: 12px;
+      }
+      .bar{
+        height: 10px;
+        border-radius: 999px;
+        background: rgba(15,23,42,.06);
+        border: 1px solid rgba(15,23,42,.08);
+        overflow:hidden;
+      }
+      .bar > div{
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, rgba(14,165,233,.92), rgba(20,184,166,.92));
+      }
+      canvas{ display:block; width: 100%; }
+      canvas.smallChart{ height: 92px; }
+      canvas.graph{ height: 340px; }
+
+      /* Evidence/claims */
+      .item{
+        border: 1px solid rgba(15,23,42,.08);
+        border-radius: 14px;
+        background: #ffffff;
+        padding: 10px;
+      }
+      .item:hover{ border-color: rgba(14,165,233,.22); }
+      .chips{ display:flex; gap:8px; flex-wrap:wrap; margin-top: 8px; }
+      .chip{
+        display:inline-flex; align-items:center; gap:8px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(15,23,42,.10);
+        background: rgba(241,245,249,.60);
+        font-size: 12px;
+        cursor:pointer;
+      }
+
+      /* Chat dock */
+      .dock{
+        position: fixed;
+        left: 0; right: 0; bottom: 0;
+        padding: 12px 16px;
+        background: rgba(246, 248, 251, .86);
+        backdrop-filter: blur(12px);
+        border-top: 1px solid var(--stroke);
+        z-index: 30;
+      }
+      .dock-inner{
+        max-width: 100%;
+        width: 100%;
+        margin: 0 auto;
+        display:flex;
+        gap: 10px;
+        align-items:center;
+        box-sizing: border-box;
+      }
+      .dock input{ flex: 1; min-width: 0; }
+      .dock .hint{ font-size: 12px; color: var(--muted2); }
+      .dock-label{ font-size: 13px; font-weight: 600; color: var(--text); margin-right: 8px; white-space: nowrap; }
+      .chatlog{
+        max-height: 220px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        margin-top: 10px;
+        display:grid;
+        gap: 10px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(15,23,42,.25) transparent;
+      }
+      .chatlog::-webkit-scrollbar{ width: 10px; }
+      .chatlog::-webkit-scrollbar-track{ background: rgba(15,23,42,.06); border-radius: 10px; }
+      .chatlog::-webkit-scrollbar-thumb{ background: rgba(15,23,42,.25); border-radius: 10px; }
+      .chatlog::-webkit-scrollbar-thumb:hover{ background: rgba(15,23,42,.4); }
+      .bubble{
+        border: 1px solid rgba(15,23,42,.08);
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 10px;
+      }
+      .bubble .meta{
+        display:flex; justify-content:space-between; gap: 10px;
+        font-size: 11px; color: var(--muted2);
+      }
+      .bubble .txt{ margin-top: 8px; font-size: 12px; line-height: 1.45; color: var(--text); white-space: pre-wrap; }
+
+      @media (max-width: 1200px){
+        .layout{ grid-template-columns: 1fr; }
+        input{ min-width: 0; width: min(520px, 60vw); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="logo"></div>
+          <div>
+            <h1>MedForge</h1>
+            <div class="sub">Medication Safety Pharmacist Console</div>
+          </div>
+        </div>
+        <div class="rightActions">
+          <span class="pill"><span id="statusDot" class="dot"></span><span id="runStatus" class="mono">idle</span></span>
+          <span class="pill"><span class="dot" style="background:var(--accent2); box-shadow: 0 0 0 4px rgba(20,184,166,.12);"></span><span class="mono" id="mode">mode</span></span>
+          <span class="pill"><span class="dot" style="background:#94a3b8; box-shadow: 0 0 0 4px rgba(148,163,184,.16);"></span><span class="mono" id="llm">llm: —</span></span>
+          <input id="runId" value="__RUN_ID__" placeholder="paste run_id" />
+          <button class="primary" onclick="startDemo()">New demo case</button>
+          <button onclick="loadCase()">Load</button>
+          <button onclick="verifyAudit()">Verify</button>
+          <button onclick="downloadTrustBundle()">Trust bundle</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="layout">
+        <!-- Left: sessions + quick snapshot -->
+        <div class="panel">
+          <h2>Case sessions</h2>
+          <div class="xs muted">Stored locally. Click to load.</div>
+          <div class="divider"></div>
+          <div class="sessions" id="sessions"></div>
+
+          <div class="divider"></div>
+          <h2>Patient snapshot</h2>
+          <div class="xs muted" id="patientLine">No case loaded.</div>
+          <div class="divider"></div>
+          <div class="grid2">
+            <div class="card">
+              <div class="xs muted">Phenotype</div>
+              <div style="margin-top:6px; font-family:var(--mono); font-size:14px" id="phenotype">—</div>
+            </div>
+            <div class="card">
+              <div class="xs muted">Overall risk</div>
+              <div style="margin-top:6px; font-family:var(--mono); font-size:14px" id="risk">—</div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="card">
+            <div class="xs muted">Medication list</div>
+            <div class="chips" id="medChips"></div>
+          </div>
+        </div>
+
+        <!-- Middle: triage + tabs -->
+        <div class="panel">
+          <div class="row">
+            <h2 style="margin:0">Triage</h2>
+            <div class="pill mono" id="runHash">tail=—</div>
+          </div>
+          <div class="divider"></div>
+
+          <div class="hero">
+            <div class="card">
+              <div class="row">
+                <div>
+                  <div class="xs muted">Recommendation (evidence-backed)</div>
+                  <div style="margin-top:6px; font-size:14px; font-weight:600;" id="recommendation">Load a case to generate a recommendation.</div>
+                  <div class="chips" id="recCites"></div>
+                </div>
+                <div class="badge cyan" id="confidenceBadge">confidence —</div>
+              </div>
+              <div class="divider"></div>
+              <div class="kpis">
+                <div class="kpi"><div class="t">Audit events</div><div class="v" id="kAudit">0</div></div>
+                <div class="kpi"><div class="t">Evidence used</div><div class="v" id="kEvidence">0</div></div>
+                <div class="kpi"><div class="t">DDI model</div><div class="v" id="kModel">—</div></div>
+                <div class="kpi"><div class="t">Elapsed</div><div class="v" id="kElapsed">—</div></div>
+              </div>
+              <div class="divider"></div>
+              <div class="grid2">
+                <div class="warnBox">
+                  <div class="xs" style="letter-spacing:.10em; text-transform:uppercase; color:#6b3a05;">Warnings</div>
+                  <div class="small" id="warnings" style="margin-top:6px;"></div>
+                </div>
+                <div class="card">
+                  <div class="xs muted">Counterfactual delta</div>
+                  <canvas id="cfChart" class="smallChart" width="700" height="160"></canvas>
+                  <div class="xs muted" id="cfLine" style="margin-top:6px;">—</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="xs muted">Medication interaction network (audit-derived)</div>
+              <canvas id="ddiGraph" class="graph" width="820" height="560"></canvas>
+              <div class="xs muted" id="ddiHint" style="margin-top:8px;">Hover nodes/edges for details. Uses DDI pairs from the RiskOracle audit event.</div>
+            </div>
+          </div>
+
+          <div class="tabs" style="margin-top:14px;">
+            <div class="tab active" data-tab="claims" onclick="setTab('claims')">Claims + citations</div>
+            <div class="tab" data-tab="evidence" onclick="setTab('evidence')">Evidence explorer</div>
+            <div class="tab" data-tab="counterfactuals" onclick="setTab('counterfactuals')">Counterfactual planner</div>
+            <div class="tab" data-tab="audit" onclick="setTab('audit')">Audit + trust</div>
+            <div class="tab" data-tab="fhir" onclick="setTab('fhir')">FHIR</div>
+          </div>
+
+          <div class="divider"></div>
+          <div id="tab-claims">
+            <div id="claims"></div>
+          </div>
+          <div id="tab-evidence" style="display:none">
+            <div class="row">
+              <div class="xs muted">Search evidence</div>
+              <input id="evSearch" placeholder="type to filter chunks (e.g., CYP2C19, clopidogrel, avoid)" style="min-width: 360px;" oninput="renderEvidence()" />
+            </div>
+            <div class="divider"></div>
+            <div id="evidence"></div>
+          </div>
+          <div id="tab-counterfactuals" style="display:none">
+            <div class="xs muted">Compare strategy risk deltas (simulation output)</div>
+            <div class="divider"></div>
+            <div id="counterfactuals"></div>
+          </div>
+          <div id="tab-audit" style="display:none">
+            <div class="xs muted">Tamper-evident chain (prev_hash → event_hash)</div>
+            <div class="divider"></div>
+            <div id="audit"></div>
+          </div>
+          <div id="tab-fhir" style="display:none">
+            <pre id="fhir"></pre>
+          </div>
+        </div>
+
+        <!-- Right: live telemetry -->
+        <div class="panel">
+          <h2>Live telemetry</h2>
+          <div class="tele">
+            <div class="card">
+              <div class="row">
+                <div class="xs muted">Agent step latency (ms)</div>
+                <span class="badge teal" id="teleSource">SSE</span>
+              </div>
+              <div class="divider"></div>
+              <div class="miniList" id="agentBars"></div>
+            </div>
+            <div class="card">
+              <div class="xs muted">Progress timeline (audit seq over time)</div>
+              <canvas id="timeline" class="smallChart" width="640" height="160"></canvas>
+            </div>
+            <div class="card">
+              <div class="xs muted">System log (UI)</div>
+              <pre id="log"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dock" aria-label="Chat">
+      <div class="dock-inner">
+        <span class="dock-label">Chat</span>
+        <div class="hint">Commands: <span class="mono">/demo</span> <span class="mono">/load &lt;run_id&gt;</span> <span class="mono">/verify</span> <span class="mono">/export</span> <span class="mono">/tab evidence</span> <span class="mono">chunk 12</span></div>
+        <input id="chat" placeholder="Ask about this case (grounded) or use /commands…" />
+        <button class="primary" onclick="sendChat()">Send</button>
+      </div>
+      <div class="dock-inner" style="align-items:flex-start;">
+        <div style="flex:1; min-width:0;">
+          <div class="chatlog" id="chatlog"></div>
+          <div class="chips" id="hints" style="margin-top:10px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const API_BASE = (() => {
+        try{
+          if(window.location && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) return window.location.origin;
+        }catch(e){}
+        return 'http://localhost:8000';
+      })();
+
+      let RUN = null;
+      let AUDIT = null;
+      let VERIFY = null;
+      let SSE = null;
+      const TELE = {
+        startedAtMs: null,
+        status: 'idle',
+        events: [],
+        agentDurMs: {},
+        evidenceUsed: new Set(),
+        model: '—',
+        llmUsed: null,
+        ddiPairs: [],
+      };
+      const AGENTS = ['VariantMechanismAgent','EvidenceHunterAgent','RiskOracleAgent','CounterfactualTwinAgent','Composer','System'];
+
+      const SESS_KEY = 'medforge_pharm_sessions_v1';
+      let SESSIONS = loadSessions();
+
+      function now(){ return new Date().toLocaleTimeString(); }
+      function log(msg){
+        const pre = document.getElementById('log');
+        if(!pre) return;
+        pre.textContent = `[${now()}] ${msg}\\n` + (pre.textContent || '');
+      }
+      function esc(s){ return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+      function fmt(n){
+        if(n===null || n===undefined) return '—';
+        if(typeof n === 'number') return (Math.round(n*1000)/1000).toFixed(3);
+        const x = Number(n);
+        if(Number.isFinite(x)) return (Math.round(x*1000)/1000).toFixed(3);
+        return String(n);
+      }
+      function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+      function riskDot(r){
+        const v = Number(r);
+        if(!Number.isFinite(v)) return 'dot';
+        if(v >= 0.70) return 'dot bad';
+        if(v >= 0.40) return 'dot warn';
+        return 'dot ok';
+      }
+
+      function loadSessions(){
+        try{
+          const raw = localStorage.getItem(SESS_KEY);
+          const j = raw ? JSON.parse(raw) : [];
+          return Array.isArray(j) ? j : [];
+        }catch(e){
+          return [];
+        }
+      }
+      function saveSessions(){
+        try{ localStorage.setItem(SESS_KEY, JSON.stringify(SESSIONS.slice(0, 20))); }catch(e){}
+      }
+      function upsertSession(meta){
+        const rid = String(meta.run_id || '');
+        if(!rid) return;
+        SESSIONS = SESSIONS.filter(x => String(x.run_id) !== rid);
+        SESSIONS.unshift({ ...meta, saved_at: new Date().toISOString() });
+        saveSessions();
+        renderSessions();
+      }
+      function renderSessions(){
+        const el = document.getElementById('sessions');
+        if(!el) return;
+        if(!SESSIONS.length){
+          el.innerHTML = '<div class="xs muted">No sessions yet. Click “New demo case”.</div>';
+          return;
+        }
+        el.innerHTML = SESSIONS.map(s => {
+          const r = fmt(s.overall_risk);
+          const badge = (Number(s.overall_risk) >= 0.70) ? 'red' : (Number(s.overall_risk) >= 0.40) ? 'amber' : 'teal';
+          return `
+            <div class="sess" onclick="selectSession('${esc(s.run_id)}')">
+              <div class="row">
+                <div class="badge ${badge}">risk ${r}</div>
+                <div class="id">${esc(String(s.run_id||'').slice(0,8))}…</div>
+              </div>
+              <div class="ttl"><b>${esc(s.title || 'Case')}</b></div>
+              <div class="xs muted" style="margin-top:6px;">${esc(s.subtitle || '')}</div>
+            </div>
+          `;
+        }).join('');
+      }
+      function selectSession(rid){
+        document.getElementById('runId').value = rid;
+        loadCase();
+      }
+
+      function setStatus(status){
+        TELE.status = status || TELE.status;
+        document.getElementById('runStatus').textContent = TELE.status;
+        const dot = document.getElementById('statusDot');
+        if(dot){
+          dot.className = 'dot';
+          if(TELE.status === 'completed') dot.className = 'dot ok';
+          else if(TELE.status === 'failed') dot.className = 'dot bad';
+          else if(TELE.status === 'running') dot.className = 'dot warn';
+        }
+      }
+
+      function setTab(name){
+        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+        ['claims','evidence','counterfactuals','audit','fhir'].forEach(x=>{
+          const el = document.getElementById('tab-'+x);
+          if(el) el.style.display = (x===name) ? 'block' : 'none';
+        });
+      }
+
+      async function init(){
+        try{
+          const h = await fetch(`${API_BASE}/healthz`, { cache: 'no-store' });
+          const data = await h.json();
+          document.getElementById('mode').textContent = data.mode;
+          const llmEl = document.getElementById('llm');
+          if(llmEl) llmEl.textContent = data.llm_enabled ? 'llm: on' : 'llm: off';
+        }catch(e){
+          document.getElementById('mode').textContent = 'offline?';
+        }
+        renderSessions();
+        primeChatUX();
+        const rid = (document.getElementById('runId').value || '').trim();
+        if(rid) loadCase();
+      }
+
+      function resetTelemetry(){
+        TELE.startedAtMs = performance.now();
+        TELE.events = [];
+        TELE.agentDurMs = {};
+        TELE.evidenceUsed = new Set();
+        TELE.model = '—';
+        TELE.llmUsed = null;
+        TELE.ddiPairs = [];
+        setStatus('running');
+        renderTelemetry();
+      }
+
+      function ingestTelemetryEvent(e){
+        TELE.events.push(e);
+        const evIds = (e.evidence_chunk_ids_json || e.evidence_chunk_ids || []);
+        for(const cid of (evIds || [])){
+          const n = Number(cid);
+          if(Number.isFinite(n)) TELE.evidenceUsed.add(n);
+        }
+        const out = (e.outputs_json || e.outputs || {});
+        const mm = (e.model_meta_json || e.model_meta || {});
+        const dur = Number(out.duration_ms);
+        if(Number.isFinite(dur) && dur >= 0) TELE.agentDurMs[String(e.agent_name || 'unknown')] = dur;
+        // DDI pairs are emitted on RiskOracleAgent audit outputs (graph.py)
+        if(String(e.agent_name) === 'RiskOracleAgent' && Array.isArray(out.ddi_pairs)){
+          TELE.ddiPairs = out.ddi_pairs;
+        }
+        const modelName = mm.model_name || mm.model || mm.embed_model || '';
+        if(modelName) TELE.model = String(modelName);
+        if(mm.used_fallback) TELE.model = 'fallback';
+        if(typeof mm.openai_used === 'boolean') TELE.llmUsed = mm.openai_used;
+      }
+
+      function hydrateTelemetryFromAudit(events){
+        if(!events || !events.length) return;
+        TELE.events = [];
+        TELE.agentDurMs = {};
+        TELE.evidenceUsed = new Set();
+        TELE.model = '—';
+        TELE.llmUsed = null;
+        TELE.ddiPairs = [];
+        for(const e of events) ingestTelemetryEvent(e);
+        renderTelemetry();
+      }
+
+      function renderTelemetry(){
+        document.getElementById('kAudit').textContent = String(TELE.events.length || 0);
+        document.getElementById('kEvidence').textContent = String(TELE.evidenceUsed.size || 0);
+        document.getElementById('kModel').textContent = TELE.model || '—';
+        const llm = document.getElementById('llm');
+        if(llm){
+          if(TELE.llmUsed === null) llm.textContent = 'llm: —';
+          else llm.textContent = TELE.llmUsed ? 'llm: on' : 'llm: off';
+        }
+        if(TELE.startedAtMs !== null){
+          const s = Math.max(0, Math.round((performance.now() - TELE.startedAtMs)/1000));
+          document.getElementById('kElapsed').textContent = `${s}s`;
+        }
+        renderAgentBars();
+        drawTimeline();
+        drawDDIGraph();
+      }
+
+      function renderAgentBars(){
+        const el = document.getElementById('agentBars');
+        if(!el) return;
+        const rows = AGENTS
+          .map(name => ({ name, ms: Number(TELE.agentDurMs[name] || 0) }))
+          .filter(x => x.ms > 0 || TELE.events.some(e => String(e.agent_name) === x.name));
+        if(!rows.length){
+          el.innerHTML = '<div class="xs muted">Waiting for agent events…</div>';
+          return;
+        }
+        const max = Math.max(1, ...rows.map(r => r.ms || 1));
+        el.innerHTML = rows.map(r => {
+          const w = Math.max(4, Math.min(100, Math.round((r.ms / max)*100)));
+          return `
+            <div class="miniRow">
+              <div class="mono" style="color:var(--muted);">${esc(r.name)}</div>
+              <div class="bar"><div style="width:${w}%"></div></div>
+              <div class="mono" style="text-align:right; color:var(--muted);">${r.ms ? (r.ms + 'ms') : '—'}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function drawTimeline(){
+        const c = document.getElementById('timeline');
+        if(!c) return;
+        const ctx = c.getContext('2d');
+        if(!ctx) return;
+        const W = c.width, H = c.height;
+        ctx.clearRect(0,0,W,H);
+        ctx.fillStyle = 'rgba(15,23,42,0.03)';
+        ctx.fillRect(0,0,W,H);
+        ctx.strokeStyle = 'rgba(15,23,42,0.08)';
+        ctx.lineWidth = 1;
+        for(let i=1;i<=4;i++){
+          const y = Math.round((H*i)/5);
+          ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+        }
+        const evs = TELE.events || [];
+        if(evs.length < 2) return;
+        const t0 = Date.parse(evs[0].timestamp || '') || 0;
+        const tN = Date.parse(evs[evs.length-1].timestamp || '') || (t0 + 1);
+        const dt = Math.max(1, tN - t0);
+        const sMax = Math.max(1, ...evs.map(e => Number(e.seq || 0)));
+        ctx.strokeStyle = 'rgba(14,165,233,0.90)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for(let i=0;i<evs.length;i++){
+          const e = evs[i];
+          const t = (Date.parse(e.timestamp || '') || t0) - t0;
+          const x = Math.round((t/dt) * (W-16)) + 8;
+          const s = Number(e.seq || 0);
+          const y = H - (Math.round((s/sMax) * (H-18)) + 9);
+          if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+        }
+        ctx.stroke();
+      }
+
+      function drawCounterfactualChart(){
+        const c = document.getElementById('cfChart');
+        if(!c) return;
+        const ctx = c.getContext('2d');
+        if(!ctx) return;
+        const W = c.width, H = c.height;
+        ctx.clearRect(0,0,W,H);
+        ctx.fillStyle = 'rgba(15,23,42,0.03)';
+        ctx.fillRect(0,0,W,H);
+        const cfs = (RUN?.counterfactuals || []);
+        if(!cfs.length){
+          ctx.fillStyle = 'rgba(71,85,105,0.9)';
+          ctx.font = '13px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New"';
+          ctx.fillText('no counterfactuals', 12, 24);
+          return;
+        }
+        const pts = cfs.map(x => Number((x.risk_after_json || {}).overall_risk)).filter(v => Number.isFinite(v));
+        const max = Math.max(1, ...pts);
+        const bw = Math.max(18, Math.floor((W - 24) / cfs.length) - 8);
+        for(let i=0;i<cfs.length;i++){
+          const after = Number((cfs[i].risk_after_json || {}).overall_risk);
+          const x = 12 + i*(bw+8);
+          const h = Number.isFinite(after) ? Math.round((after/max) * (H-34)) : 0;
+          const y = (H-14) - h;
+          ctx.fillStyle = 'rgba(20,184,166,0.82)';
+          ctx.fillRect(x, y, bw, h);
+          ctx.fillStyle = 'rgba(15,23,42,0.55)';
+          ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New"';
+          ctx.fillText(String(i+1), x+2, H-4);
+        }
+      }
+
+      function extractPatientTitle(report){
+        const dem = (report?.patient_summary?.demographics || {});
+        const age = dem.age ?? dem.Age ?? dem.years ?? dem.age_years;
+        const sex = dem.sex ?? dem.gender ?? dem.Sex;
+        const name = dem.name ?? dem.patient_name ?? dem.full_name ?? dem.first_name;
+        const bits = [name, age ? `${age}y` : null, sex].filter(Boolean);
+        return bits.join(' • ') || 'Medication safety case';
+      }
+
+      function renderSnapshot(){
+        const report = RUN?.report_json || {};
+        const ps = report.patient_summary || {};
+        const dem = ps.demographics || {};
+        const meds = ps.medications || [];
+        const labs = ps.labs || [];
+        const phen = ps.phenotype || '—';
+        const risk = (report.top_risks || [{}])[0]?.overall_risk;
+
+        document.getElementById('phenotype').textContent = String(phen || '—');
+        document.getElementById('risk').textContent = fmt(risk);
+        document.getElementById('patientLine').textContent = extractPatientTitle(report);
+
+        const medEl = document.getElementById('medChips');
+        medEl.innerHTML = (meds || []).slice(0, 14).map(m => `<span class="chip">${esc(m.name || 'med')}</span>`).join('') || '<span class="xs muted">—</span>';
+
+        const warns = (report.top_risks || [{}])[0]?.warnings || [];
+        document.getElementById('warnings').innerHTML = warns.length ? warns.slice(0, 8).map(w => `<div style="margin-top:6px;">• ${esc(w)}</div>`).join('') : '<span class="muted">No warnings.</span>';
+
+        // Recommendation: choose best counterfactual (min after risk)
+        const cfs = (RUN?.counterfactuals || []);
+        let best = null;
+        if(cfs.length){
+          best = cfs.reduce((acc, c) => {
+            if(!acc) return c;
+            const a = Number((acc.risk_after_json||{}).overall_risk ?? 9e9);
+            const b = Number((c.risk_after_json||{}).overall_risk ?? 9e9);
+            return (b < a) ? c : acc;
+          }, null);
+        }
+        const rec = best
+          ? `Preferred simulated strategy: ${best.scenario_name} (after-risk ${fmt((best.risk_after_json||{}).overall_risk)}).`
+          : `No counterfactual strategy available for this run.`;
+        document.getElementById('recommendation').textContent = rec;
+        document.getElementById('cfLine').textContent = best
+          ? `Δ overall risk: ${fmt((best.delta_json||{}).overall_risk_delta)}`
+          : '—';
+
+        // Confidence badge
+        const conf = RUN?.confidence_json?.overall;
+        const badge = document.getElementById('confidenceBadge');
+        if(Number.isFinite(Number(conf))){
+          const v = Number(conf);
+          badge.textContent = `confidence ${fmt(v)}`;
+          badge.className = 'badge cyan';
+          if(v >= 0.75) badge.className = 'badge teal';
+          else if(v < 0.45) badge.className = 'badge amber';
+        } else {
+          badge.textContent = 'confidence —';
+          badge.className = 'badge cyan';
+        }
+
+        // Run status dot based on risk if completed
+        document.getElementById('statusDot').className = (TELE.status === 'completed') ? riskDot(risk) : document.getElementById('statusDot').className;
+
+        // Store session meta
+        upsertSession({
+          run_id: String(report.run_id || RUN.run_id || ''),
+          title: extractPatientTitle(report),
+          subtitle: `${(ps.genotype || 'genotype —')} • ${phen || 'phenotype —'}`,
+          phenotype: phen,
+          overall_risk: Number(risk),
+        });
+
+        drawCounterfactualChart();
+      }
+
+      function renderClaims(){
+        const el = document.getElementById('claims');
+        const claims = (RUN?.report_json?.claims || []);
+        if(!claims.length){
+          el.innerHTML = '<div class="xs muted">No claims (either missing evidence or gated by policy).</div>';
+          return;
+        }
+        el.innerHTML = claims.map((c,i) => {
+          const cites = (c.citations || []).map(id => `<span class="chip" onclick="jumpEvidence(${id})">chunk ${id}</span>`).join(' ');
+          return `
+            <div class="item" style="margin-bottom:10px;">
+              <div class="row">
+                <div><b>Claim ${i+1}</b></div>
+                <div class="xs muted">citations: ${(c.citations||[]).length}</div>
+              </div>
+              <div class="small" style="margin-top:8px;">${esc(c.statement)}</div>
+              <div class="chips">${cites}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderEvidence(){
+        const el = document.getElementById('evidence');
+        const q = (document.getElementById('evSearch').value || '').trim().toLowerCase();
+        let ev = (RUN?.report_json?.evidence || []);
+        if(q){
+          ev = ev.filter(e => (String(e.text||'').toLowerCase().includes(q)) || String(e.chunk_id).includes(q) || String(e.page).includes(q));
+        }
+        if(!ev.length){
+          el.innerHTML = '<div class="xs muted">No evidence chunks loaded.</div>';
+          return;
+        }
+        el.innerHTML = ev.map(e => {
+          const meta = `${e.source} • p${e.page} • chunk ${e.chunk_id}`;
+          const t = String(e.text || '');
+          return `
+            <div class="item" style="margin-bottom:10px;">
+              <div class="row">
+                <div class="xs muted">${esc(meta)}</div>
+                <button onclick="copyText('${esc(t).replaceAll('\\n',' ')}')">Copy</button>
+              </div>
+              <div class="small" style="margin-top:8px; white-space:pre-wrap;">${esc(t)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderCounterfactuals(){
+        const el = document.getElementById('counterfactuals');
+        const cfs = (RUN?.counterfactuals || []);
+        if(!cfs.length){
+          el.innerHTML = '<div class="xs muted">No counterfactual scenarios available.</div>';
+          return;
+        }
+        el.innerHTML = cfs.map((c,idx) => {
+          const after = (c.risk_after_json||{}).overall_risk;
+          const delta = (c.delta_json||{}).overall_risk_delta;
+          const evIds = (c.rationale_json||{}).evidence_chunk_ids || [];
+          const cites = (evIds||[]).slice(0,6).map(id => `<span class="chip" onclick="jumpEvidence(${id})">chunk ${id}</span>`).join(' ');
+          return `
+            <div class="item" style="margin-bottom:10px;">
+              <div class="row">
+                <div><b>${esc(c.scenario_name || ('Scenario '+(idx+1)))}</b></div>
+                <div class="badge ${Number(after) < 0.4 ? 'teal' : Number(after) < 0.7 ? 'amber' : 'red'}">after ${fmt(after)}</div>
+              </div>
+              <div class="xs muted" style="margin-top:8px;">Δ overall risk: <span class="mono">${fmt(delta)}</span></div>
+              <div class="chips">${cites}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAudit(){
+        const el = document.getElementById('audit');
+        const events = (AUDIT?.events || []);
+        if(!events.length){
+          el.innerHTML = '<div class="xs muted">No audit events.</div>';
+          return;
+        }
+        el.innerHTML = `
+          <div class="item">
+            <div class="row">
+              <div class="xs muted">Audit verify</div>
+              <span class="badge ${VERIFY?.ok ? 'teal' : 'red'}">${VERIFY?.ok ? 'verified' : 'FAILED'}</span>
+            </div>
+            <div class="xs muted" style="margin-top:8px;">Tail hash: <span class="mono">${esc(String(VERIFY?.tail_hash || ''))}</span></div>
+          </div>
+          <div class="divider"></div>
+          ${events.map(e => `
+            <div class="item" style="margin-bottom:10px;">
+              <div class="row">
+                <div><b>${esc(e.agent_name)}</b> <span class="xs muted">• ${esc(e.action)}</span></div>
+                <div class="mono xs muted">#${e.seq}</div>
+              </div>
+              <div class="xs muted" style="margin-top:8px;">hash <span class="mono">${esc(String(e.event_hash||'').slice(0,18))}…</span></div>
+            </div>
+          `).join('')}
+        `;
+      }
+
+      function copyText(s){
+        try{ navigator.clipboard.writeText(String(s||'')); }catch(e){}
+      }
+
+      function findEvidence(cid){
+        const ev = (RUN?.report_json?.evidence || []);
+        return ev.find(x => Number(x.chunk_id) === Number(cid)) || null;
+      }
+      function jumpEvidence(cid){
+        setTab('evidence');
+        const e = findEvidence(cid);
+        if(e){
+          document.getElementById('evSearch').value = String(cid);
+          renderEvidence();
+          log(`Jumped to chunk ${cid}.`);
+        } else {
+          log(`Chunk ${cid} not present in this run evidence list.`);
+        }
+      }
+
+      async function loadCase(){
+        const id = (document.getElementById('runId').value || '').trim();
+        if(!id){ log('Missing run_id'); return; }
+        try{
+          log(`Loading run ${id}…`);
+          // Try artifacts first; if run not ready, attach SSE + watch status.
+          const r = await fetch(`${API_BASE}/v1/runs/${id}`, { cache: 'no-store' });
+          if(!r.ok){
+            const st = await fetch(`${API_BASE}/v1/runs/${id}/status`, { cache: 'no-store' });
+            if(st.ok){
+              const s = await st.json();
+              setStatus(s.status || 'running');
+              resetTelemetry();
+              startSSE(id);
+              watchUntilDone(id);
+              return;
+            }
+            if(r.status === 404){
+              log(`Load failed (404). Run not found in current server session.`);
+              pushBubble(
+                'MedForge',
+                'That run_id is not available right now.\n\nIf you are running in memory mode, runs disappear after a server restart. Click “New demo case” to generate a fresh case, or switch to DB mode for persistence.',
+                []
+              );
+            } else {
+              log(`Load failed (${r.status}).`);
+              pushBubble('MedForge', `Load failed (${r.status}).`, []);
+            }
+            return;
+          }
+          RUN = await r.json();
+          AUDIT = await (await fetch(`${API_BASE}/v1/runs/${id}/audit`, { cache: 'no-store' })).json();
+          VERIFY = await (await fetch(`${API_BASE}/v1/verify/${id}`, { cache: 'no-store' })).json();
+          document.getElementById('runHash').textContent = `tail=${String(VERIFY?.tail_hash || '').slice(0,18)}…`;
+          hydrateTelemetryFromAudit(AUDIT?.events || []);
+          setStatus('completed');
+          renderSnapshot();
+          renderClaims();
+          renderEvidence();
+          renderCounterfactuals();
+          renderAudit();
+          document.getElementById('fhir').textContent = JSON.stringify(RUN?.fhir_bundle_json || {}, null, 2);
+          startSSE(id);
+          log('Loaded.');
+        }catch(e){
+          log('Load exception: ' + (e?.stack || e));
+        }
+      }
+
+      async function startDemo(){
+        try{
+          log('Starting demo async run…');
+          resetTelemetry();
+          const r = await fetch(`${API_BASE}/v1/demo_async`, { method: 'POST', cache: 'no-store' });
+          const data = await r.json();
+          if(!data.ok || !data.run_id){
+            log('Demo failed: ' + JSON.stringify(data));
+            setStatus('failed');
+            return;
+          }
+          document.getElementById('runId').value = data.run_id;
+          startSSE(data.run_id);
+          watchUntilDone(data.run_id);
+        }catch(e){
+          log('Demo exception: ' + (e?.stack || e));
+          setStatus('failed');
+        }
+      }
+
+      async function watchUntilDone(id){
+        for(let i=0;i<240;i++){
+          try{
+            const r = await fetch(`${API_BASE}/v1/runs/${id}/status`, { cache: 'no-store' });
+            if(r.ok){
+              const st = await r.json();
+              setStatus(st.status || TELE.status);
+              renderTelemetry();
+              if(st.status === 'completed'){ await loadCase(); return; }
+              if(st.status === 'failed'){ log('Run failed.'); return; }
+            }
+          }catch(e){}
+          await sleep(600);
+        }
+      }
+
+      function startSSE(id){
+        if(SSE){ try{ SSE.close(); }catch(e){} }
+        if(!id) return;
+        try{
+          SSE = new EventSource(`${API_BASE}/v1/runs/${id}/events-sse`);
+          if(TELE.startedAtMs === null) TELE.startedAtMs = performance.now();
+          SSE.addEventListener('status', (evt) => {
+            try{ const s = JSON.parse(evt.data || '{}'); setStatus(s.status || TELE.status); renderTelemetry(); }catch(e){}
+          });
+          SSE.addEventListener('audit', (evt) => {
+            const e = JSON.parse(evt.data || '{}');
+            ingestTelemetryEvent(e);
+            renderTelemetry();
+            // When artifacts are composed, we can immediately reload.
+            if(String(e.agent_name) === 'Composer' && String(e.action).includes('compose')){
+              setTimeout(()=>loadCase(), 250);
+            }
+          });
+          SSE.addEventListener('ping', () => { renderTelemetry(); });
+          SSE.addEventListener('done', () => { log('stream ended'); });
+          SSE.onerror = () => { /* keep quiet; polling covers */ };
+        }catch(e){
+          log('SSE unavailable.');
+        }
+      }
+
+      // --- DDI graph: canvas (radial layout + hover) ---
+      let GRAPH_HOVER = null;
+      function ddiNodes(){
+        const report = RUN?.report_json || {};
+        const meds = (report.patient_summary || {}).medications || [];
+        const names = meds.map(m => String(m.name || '').trim()).filter(Boolean);
+        const uniq = Array.from(new Set(names));
+        return uniq.length ? uniq : ['(no meds)'];
+      }
+      function ddiEdges(){
+        const pairs = Array.isArray(TELE.ddiPairs) ? TELE.ddiPairs : [];
+        return pairs
+          .map(p => ({
+            a: String(p.drug_a || ''),
+            b: String(p.drug_b || ''),
+            p: Number(p.p_interaction),
+            label: String(p.label || ''),
+            used_fallback: Boolean(p.used_fallback),
+          }))
+          .filter(e => e.a && e.b);
+      }
+      function drawDDIGraph(){
+        const c = document.getElementById('ddiGraph');
+        if(!c) return;
+        const ctx = c.getContext('2d');
+        if(!ctx) return;
+        const W = c.width, H = c.height;
+        ctx.clearRect(0,0,W,H);
+        ctx.fillStyle = 'rgba(15,23,42,0.03)';
+        ctx.fillRect(0,0,W,H);
+
+        const nodes = ddiNodes();
+        const edges = ddiEdges();
+        if(nodes.length === 1 && nodes[0] === '(no meds)'){
+          ctx.fillStyle = 'rgba(71,85,105,0.95)';
+          ctx.font = '14px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New"';
+          ctx.fillText('Load a case to render interactions', 16, 26);
+          return;
+        }
+        if(!edges.length){
+          ctx.fillStyle = 'rgba(71,85,105,0.95)';
+          ctx.font = '13px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New"';
+          ctx.fillText('No DDI pairs emitted yet (waiting for RiskOracle)…', 16, 26);
+        }
+        const cx = Math.round(W*0.50), cy = Math.round(H*0.54);
+        const R = Math.min(W,H)*0.34;
+        const pos = {};
+        for(let i=0;i<nodes.length;i++){
+          const a = (Math.PI*2)*(i/nodes.length) - Math.PI/2;
+          pos[nodes[i]] = { x: cx + Math.cos(a)*R, y: cy + Math.sin(a)*R };
+        }
+        // edges
+        for(const e of edges){
+          const A = pos[e.a], B = pos[e.b];
+          if(!A || !B) continue;
+          const sev = Math.max(0.05, Math.min(1.0, Number.isFinite(e.p)? e.p : 0.1));
+          ctx.strokeStyle = e.used_fallback ? `rgba(245,158,11,${0.22 + 0.55*sev})` : `rgba(239,68,68,${0.16 + 0.62*sev})`;
+          ctx.lineWidth = 1 + 4*sev;
+          ctx.beginPath();
+          ctx.moveTo(A.x, A.y);
+          ctx.lineTo(B.x, B.y);
+          ctx.stroke();
+        }
+        // nodes
+        for(const n of nodes){
+          const p = pos[n];
+          ctx.fillStyle = 'rgba(14,165,233,0.92)';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 9, 0, Math.PI*2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(2,6,23,0.10)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(15,23,42,0.92)';
+          ctx.font = '12px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial';
+          ctx.fillText(n.slice(0, 18), p.x + 12, p.y + 4);
+        }
+        // hover detail
+        if(GRAPH_HOVER){
+          const t = GRAPH_HOVER;
+          ctx.fillStyle = 'rgba(2,6,23,0.85)';
+          ctx.fillRect(14, 14, Math.min(W-28, 520), 72);
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New"';
+          ctx.fillText(t, 24, 40);
+        }
+      }
+
+      (function attachDDIMouse(){
+        const c = document.getElementById('ddiGraph');
+        if(!c) return;
+        c.addEventListener('mousemove', (evt) => {
+          const rect = c.getBoundingClientRect();
+          const x = (evt.clientX - rect.left) * (c.width / rect.width);
+          const y = (evt.clientY - rect.top) * (c.height / rect.height);
+          const nodes = ddiNodes();
+          const cx = Math.round(c.width*0.50), cy = Math.round(c.height*0.54);
+          const R = Math.min(c.width,c.height)*0.34;
+          let hover = null;
+          for(let i=0;i<nodes.length;i++){
+            const a = (Math.PI*2)*(i/nodes.length) - Math.PI/2;
+            const px = cx + Math.cos(a)*R;
+            const py = cy + Math.sin(a)*R;
+            const d = Math.hypot(px-x, py-y);
+            if(d <= 12) hover = `drug: ${nodes[i]}`;
+          }
+          if(!hover){
+            // edge hover: check closest pair endpoints
+            const edges = ddiEdges();
+            for(const e of edges){
+              const iA = nodes.indexOf(e.a), iB = nodes.indexOf(e.b);
+              if(iA < 0 || iB < 0) continue;
+              const aA = (Math.PI*2)*(iA/nodes.length) - Math.PI/2;
+              const aB = (Math.PI*2)*(iB/nodes.length) - Math.PI/2;
+              const Ax = cx + Math.cos(aA)*R, Ay = cy + Math.sin(aA)*R;
+              const Bx = cx + Math.cos(aB)*R, By = cy + Math.sin(aB)*R;
+              const t = ((x-Ax)*(Bx-Ax) + (y-Ay)*(By-Ay)) / ((Bx-Ax)*(Bx-Ax) + (By-Ay)*(By-Ay) + 1e-6);
+              const tt = Math.max(0, Math.min(1, t));
+              const lx = Ax + (Bx-Ax)*tt, ly = Ay + (By-Ay)*tt;
+              const dist = Math.hypot(lx-x, ly-y);
+              if(dist <= 7){
+                hover = `DDI: ${e.a} + ${e.b} • p_interaction=${fmt(e.p)} • ${e.label}${e.used_fallback ? ' • fallback' : ''}`;
+                break;
+              }
+            }
+          }
+          GRAPH_HOVER = hover;
+          drawDDIGraph();
+        }, { passive:true });
+        c.addEventListener('mouseleave', () => { GRAPH_HOVER=null; drawDDIGraph(); });
+      })();
+
+      // --- Chat: commands + grounded backend chat ---
+      function pushBubble(role, text, citations, meta){
+        const el = document.getElementById('chatlog');
+        const cits = (citations||[]).map(id => `<span class="chip" onclick="jumpEvidence(${id})">chunk ${id}</span>`).join(' ');
+        const llmBadge = (meta && meta.llm_used) ? '<span class="badge teal" style="margin-left:8px;">LLM</span>' : '';
+        const b = document.createElement('div');
+        b.className = 'bubble';
+        b.innerHTML = `
+          <div class="meta"><div><b>${esc(role)}</b>${llmBadge}</div><div>${esc(now())}</div></div>
+          <div class="txt">${esc(text)}</div>
+          ${cits ? `<div class="chips">${cits}</div>` : ``}
+        `;
+        el.appendChild(b);
+        el.scrollTop = el.scrollHeight;
+      }
+      function setHints(prompts){
+        const el = document.getElementById('hints');
+        el.innerHTML = (prompts||[]).slice(0,6).map(p => `<span class="chip" onclick="quickPrompt('${encodeURIComponent(p)}')">${esc(p)}</span>`).join('');
+      }
+      function quickPrompt(enc){
+        document.getElementById('chat').value = decodeURIComponent(enc || '');
+        sendChat();
+      }
+      function primeChatUX(){
+        pushBubble('MedForge', 'You are in the pharmacist console. I will answer only using this run’s artifacts + citations.\n\nTry: “Why is the risk high?” or “Compare counterfactuals” or “chunk 12”.', []);
+        setHints(['/demo','Why is the risk high?','Compare counterfactuals','Show evidence and citations','/tab evidence']);
+        const input = document.getElementById('chat');
+        input.addEventListener('keydown', (e) => {
+          if(e.key === 'Enter'){
+            e.preventDefault();
+            sendChat();
+          }
+        });
+      }
+
+      async function sendChat(){
+        const msg = (document.getElementById('chat').value || '').trim();
+        if(!msg) return;
+        document.getElementById('chat').value = '';
+        pushBubble('You', msg, []);
+
+        // commands
+        if(msg.startsWith('/')){
+          const parts = msg.split(/\s+/);
+          const cmd = (parts[0]||'').toLowerCase();
+          if(cmd === '/demo'){ startDemo(); return; }
+          if(cmd === '/load'){ const rid = parts[1]||''; document.getElementById('runId').value = rid; loadCase(); return; }
+          if(cmd === '/verify'){ verifyAudit(); return; }
+          if(cmd === '/export'){ downloadTrustBundle(); return; }
+          if(cmd === '/tab'){ setTab(String(parts[1]||'claims')); return; }
+          pushBubble('MedForge', 'Unknown command. Try /demo /load <run_id> /verify /export /tab evidence', []);
+          return;
+        }
+
+        const rid = (document.getElementById('runId').value || '').trim();
+        if(!rid){
+          pushBubble('MedForge', 'No run loaded. Use /demo or paste a run_id and click Load.', []);
+          return;
+        }
+        pushBubble('MedForge', '…', []);
+        try{
+          const r = await fetch(`${API_BASE}/v1/runs/${rid}/chat`, {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({message: msg}),
+          });
+          const data = await r.json();
+          // remove typing bubble
+          const el = document.getElementById('chatlog');
+          if(el && el.lastElementChild && el.lastElementChild.textContent.includes('…')) el.lastElementChild.remove();
+          if(!data.ok){
+            pushBubble('MedForge', 'Chat unavailable for this run.', []);
+            return;
+          }
+          pushBubble('MedForge', data.answer, data.citations || [], data.meta || {});
+          setHints(data.suggested_prompts || []);
+        }catch(e){
+          pushBubble('MedForge', 'Chat error: ' + (e?.message || e), []);
+        }
+      }
+
+      async function verifyAudit(){
+        const id = (document.getElementById('runId').value || '').trim();
+        if(!id) return;
+        try{
+          const r = await fetch(`${API_BASE}/v1/verify/${id}`, { cache:'no-store' });
+          VERIFY = await r.json();
+          pushBubble('MedForge', VERIFY.ok ? 'Audit verified.' : 'Audit verification FAILED.', []);
+          renderAudit();
+        }catch(e){
+          pushBubble('MedForge', 'Verify failed.', []);
+        }
+      }
+
+      async function downloadTrustBundle(){
+        const id = (document.getElementById('runId').value || '').trim();
+        if(!id) return;
+        try{
+          const r = await fetch(`${API_BASE}/v1/runs/${id}/trust-bundle`, { cache:'no-store' });
+          if(!r.ok){ pushBubble('MedForge', 'Trust bundle unavailable for this run.', []); return; }
+          const data = await r.json();
+          const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `medforge_trust_bundle_${id}.json`;
+          document.body.appendChild(a); a.click(); a.remove();
+          pushBubble('MedForge', 'Downloaded trust bundle.', []);
+        }catch(e){
+          pushBubble('MedForge', 'Export failed.', []);
+        }
+      }
+
+      // Boot
+      init();
+    </script>
+  </body>
+</html>
+

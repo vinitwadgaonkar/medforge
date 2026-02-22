@@ -1,0 +1,22 @@
+{
+  "clopidogrel": [
+    {
+      "name": "ticagrelor",
+      "reason": "Bypasses CYP2C19-dependent activation; guideline-supported alternative for reduced CYP2C19 function phenotypes."
+    },
+    {
+      "name": "prasugrel",
+      "reason": "Alternative P2Y12 inhibitor; requires contraindication screening (e.g., prior stroke/TIA)."
+    }
+  ],
+  "omeprazole": [
+    {
+      "name": "pantoprazole",
+      "reason": "PPI option often preferred when minimizing CYP2C19-related interaction concerns."
+    },
+    {
+      "name": "famotidine",
+      "reason": "H2 blocker alternative for acid suppression where clinically appropriate."
+    }
+  ]
+}

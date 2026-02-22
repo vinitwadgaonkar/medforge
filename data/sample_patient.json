@@ -1,0 +1,36 @@
+{
+  "demographics": {
+    "name": "James Carter",
+    "age": 71,
+    "sex": "M"
+  },
+  "symptoms": [
+    "post-PCI with stent",
+    "secondary prevention",
+    "atrial fibrillation",
+    "recent pneumonia",
+    "type 2 diabetes",
+    "CKD stage 3"
+  ],
+  "labs": [
+    { "name": "creatinine_mg_dl", "value": 1.9, "unit": "mg/dL" },
+    { "name": "egfr_ml_min_1_73m2", "value": 34, "unit": "mL/min/1.73m2" }
+  ],
+  "medications": [
+    { "name": "clopidogrel", "dose": "75 mg", "route": "PO", "frequency": "daily" },
+    { "name": "omeprazole", "dose": "20 mg", "route": "PO", "frequency": "daily" },
+    { "name": "warfarin", "dose": "5 mg", "route": "PO", "frequency": "daily" },
+    { "name": "amiodarone", "dose": "200 mg", "route": "PO", "frequency": "daily" },
+    { "name": "clarithromycin", "dose": "500 mg", "route": "PO", "frequency": "BID" },
+    { "name": "fluconazole", "dose": "200 mg", "route": "PO", "frequency": "daily" },
+    { "name": "digoxin", "dose": "0.125 mg", "route": "PO", "frequency": "daily" },
+    { "name": "atorvastatin", "dose": "40 mg", "route": "PO", "frequency": "nightly" },
+    { "name": "metformin", "dose": "1000 mg", "route": "PO", "frequency": "BID" },
+    { "name": "furosemide", "dose": "20 mg", "route": "PO", "frequency": "daily" }
+  ],
+  "genetics": {
+    "gene": "CYP2C19",
+    "genotype": "*2/*2",
+    "vcf": "##fileformat=VCFv4.2\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tsample\n10\t94781859\trs4244285\tG\tA\t.\tPASS\tGENE=CYP2C19;ALLELE=*2\tGT\t1/1\n"
+  }
+}
